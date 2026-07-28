@@ -1,201 +1,80 @@
-# CLI Module Reference
+# Enumeration Module Reference
 
 If you are new to OCI or OCInferno, read [Getting Started](Getting-Started) first.
 
-This reference is generated from the current module mappings and parser flags in source code.
-
-## Exploitation Module Notes (COMING_SOON)
-
-- Exploitation modules are temporarily deferred for the V1 release milestone
+This reference is generated from the current module mappings and parser flags in source
+code. It covers every read-only **Enumeration** module. For the cross-service `enum_all`
+orchestrator and the `process_config_check`/`process_oracle_cloud_hound_data` once-per-run
+modules, see [Orchestration-Module-Reference](Orchestration-Module-Reference). For offensive (write) modules see
+[Exploit-Module-Reference](Exploit-Module-Reference).
 
 ## Table of Contents
 
-- [Runner Flags (modules run)](#runner-flags-modules-run)
-- [Everything Modules](#everything-modules)
-  - [enum_all](#enum-all)
-  - [enum_config_check](#enum-config-check)
-- [OpenGraph Modules](#opengraph-modules)
-  - [enum_oracle_cloud_hound_data](#enum-oracle-cloud-hound-data)
-- [Enumeration Modules](#enumeration-modules)
-  - [enum_apigateway](#enum-apigateway)
-  - [enum_artifactregistry](#enum-artifactregistry)
-  - [enum_blockchain](#enum-blockchain)
-  - [enum_cloudguard](#enum-cloudguard)
-  - [enum_comp](#enum-comp)
-  - [enum_container_instances](#enum-container-instances)
-  - [enum_containerregistry](#enum-containerregistry)
-  - [enum_core_block_storage](#enum-core-block-storage)
-  - [enum_core_compute](#enum-core-compute)
-  - [enum_core_network](#enum-core-network)
-  - [enum_databases](#enum-databases)
-  - [enum_dataflow](#enum-dataflow)
-  - [enum_datascience](#enum-datascience)
-  - [enum_desktops](#enum-desktops)
-  - [enum_devops](#enum-devops)
-  - [enum_dns](#enum-dns)
-  - [enum_email](#enum-email)
-  - [enum_filestorage](#enum-filestorage)
-  - [enum_functions](#enum-functions)
-  - [enum_identity](#enum-identity)
-  - [enum_iot](#enum-iot)
-  - [enum_kubernetes](#enum-kubernetes)
-  - [enum_logs](#enum-logs)
-  - [enum_managedkafka](#enum-managedkafka)
-  - [enum_networkfirewall](#enum-networkfirewall)
-  - [enum_notifications](#enum-notifications)
-  - [enum_objectstorage](#enum-objectstorage)
-  - [enum_resource_schedules](#enum-resource-schedules)
-  - [enum_resourcemanager](#enum-resourcemanager)
-  - [enum_tagging](#enum-tagging)
-  - [enum_vault](#enum-vault)
-- [Exploitation/Simulation Modules](#exploitationsimulation-modules-coming-soon)
+**Sections**
+- [Downloads Possible](#downloads-possible)
 
-## Runner Flags (modules run)
+**Modules**
+- [enum_apigateway](#enum-apigateway) — API Gateway
+- [enum_artifactregistry](#enum-artifactregistry) — Artifact Registry
+- [enum_blockchain](#enum-blockchain) — Blockchain Platform
+- [enum_cloudguard](#enum-cloudguard) — Cloud Guard
+- [enum_comp](#enum-comp) — Compartments
+- [enum_container_instances](#enum-container-instances) — Container Instances
+- [enum_containerregistry](#enum-containerregistry) — Container Registry (OCIR)
+- [enum_core_block_storage](#enum-core-block-storage) — Block Storage
+- [enum_core_compute](#enum-core-compute) — Compute
+- [enum_core_network](#enum-core-network) — Core Networking (VCN/Subnet/NSG)
+- [enum_databases](#enum-databases) — Databases (Autonomous DB / DB Systems)
+- [enum_dataflow](#enum-dataflow) — Data Flow
+- [enum_datascience](#enum-datascience) — Data Science
+- [enum_desktops](#enum-desktops) — Desktops (Secure Desktops)
+- [enum_devops](#enum-devops) — DevOps
+- [enum_dns](#enum-dns) — DNS
+- [enum_email](#enum-email) — Email Delivery
+- [enum_filestorage](#enum-filestorage) — File Storage
+- [enum_functions](#enum-functions) — Functions
+- [enum_identity](#enum-identity) — Identity & IAM (users/groups/dynamic groups/domains)
+- [enum_iot](#enum-iot) — IoT
+- [enum_kubernetes](#enum-kubernetes) — Kubernetes (OKE)
+- [enum_logs](#enum-logs) — Logging
+- [enum_managedkafka](#enum-managedkafka) — Managed Kafka (Streaming Kafka)
+- [enum_networkfirewall](#enum-networkfirewall) — Network Firewall
+- [enum_notifications](#enum-notifications) — Notifications
+- [enum_objectstorage](#enum-objectstorage) — Object Storage
+- [enum_resource_schedules](#enum-resource-schedules) — Resource Scheduler
+- [enum_resourcemanager](#enum-resourcemanager) — Resource Manager (Terraform stacks)
+- [enum_tagging](#enum-tagging) — Tagging
+- [enum_vault](#enum-vault) — Vault (KMS / Secrets)
 
-These are wrapper-level flags handled by `modules run` before module-specific flags are passed through.
+---
 
-| Flag | Purpose |
-| --- | --- |
-| `--cids <ocid...>` | Run against explicit compartment IDs (space/comma supported). |
-| `--current-cid` | Run against only current session compartment. |
-| `--all-cids` | Run against all discovered compartments in workspace context. |
-| `--proxy <url>` | Override workspace proxy config for this run only. |
-| `-v`, `--debug` | Enable debug logging for this run. |
-| `--save` / `--no-save` | Force enable/disable DB persistence for this run. By default, persistence follows config `module_auto_save` (default `True`). |
-| `--get` | Pass `--get` to modules that support it (ex. Call `GetUser` on each user after calling `ListUsers`). |
-| `--download [tokens...]` | Pass `--download` to modules that support it. For `enum_all`, optional tokens are supported (for example `--download buckets api_specs`). |
+## Downloads Possible
 
-## Everything Modules
+Thirteen enumeration modules support `--download` (pass the flag directly, or trigger via
+`enum_all --download <token>`). The table below lists what each module writes to disk.
+See [Downloads to Disk](Downloads-to-Disk) for output-path layout and size-limiting options.
 
-<a id="enum-all"></a>
-### `enum_all`
+> **DevOps repositories (git clones) are not downloadable through `enum_devops`.**
+> Pipeline parameter configs are, but actual source code requires the separate exploit
+> module [`exploit_devops_repositories_download`](Exploit-Module-Reference#exploit-devops-repositories-download).
 
-- **Service Group:** `Everything`
-- **Example Resources:** Compartments, IAM principals/domains, networking, storage, registries, vault resources (cross-service coverage).
-- **Category:** `Enumeration`
-- **Module Path:** `modules.everything.enumeration.enum_all`
-- **Author:** Scott (@WebbinRoot)
-- **What It Does:** Run cross-service enumeration in dependency order
-
-**Get/Download Notes**
-
-- `--get` is supported and is passed through to submodules that implement detail enrichment.
-- No download flags means no download routing.
-- `--download` with no tokens downloads all token groups.
-- `--download <tokens...>` downloads only those token groups.
-- `--not-downloads <tokens...>` by itself means "download all except these tokens".
-- If both `--download` and `--not-downloads` are provided, exclusions are subtracted from the selected download set.
-- Default download paths:
-  - Root: `./ocinferno_output/<workspace>/downloads/` (module-specific subpaths below).
-
-**Supported Flags**
-
-| Flag(s) | Description | Details |
+| Module | `enum_all` Token(s) | What's Downloaded |
 | --- | --- | --- |
-| `--comp` | Enumerate compartments first via enum_comp. Current scope: also scans newly-discovered compartments in the SAME run. All scope: refreshes discovery then scans all discovered compartments. | action=store_true |
-| `--config-check` | Run config_check once (after scans). | action=store_true |
-| `--download` | Enable download routing for enum_all. Examples:   --download                   # all downloads   --download buckets           # object storage content   --download buckets,orm_variables api_content Available tokens:     - all     - api_content     - api_specs     - artifacts     - blobs     - buckets     - compute     - iot_instances     - iot_models     - object_storage     - objects     - orm_jobs     - orm_templates     - orm_variables     - sdks     - vault_secrets | nargs=* |
-| `--modules` | Run only selected service groups (CSV/space separated). Examples: --modules dns,devops  OR  --modules dns devops Available modules:     - api_gateway     - artifact_registry     - blockchain     - cloud_guard     - compartments     - container_instances     - container_registry     - core_block_storage     - core_compute     - core_network     - data_flow     - data_science     - databases     - desktops     - devops     - dns     - file_storage     - functions     - identity     - iot     - kubernetes     - logging     - managed_kafka     - network_firewall     - network_load_balancer     - notifications     - object_storage     - resource_manager     - resource_scheduler     - vault | nargs=* |
-| `--no-recursive-compartments` | Do not recursively expand from root compartment(s). When set, enum_all scans only the provided root target compartment(s). | action=store_true |
-| `--not-downloads` | Exclude download token groups (CSV/space separated). Examples:   --download --not-downloads object_storage   --not-downloads api_specs,sdks Uses the same download tokens listed under --download. | nargs=* |
-| `--not-modules` | Exclude selected service groups (CSV/space separated). Example: --not-modules object_storage Uses the same module tokens listed under --modules. | nargs=* |
-| `--opengraph` | Run OpenGraph once (after scans). | action=store_true |
+| [`enum_apigateway`](#enum-apigateway) | `api_content`, `api_specs`, `sdks` | **metadata**<br>• API content blobs<br>• Deployment specs<br>**content**<br>• SDK artifact archives (zip/tar) |
+| [`enum_artifactregistry`](#enum-artifactregistry) | `artifacts` | **content**<br>• Generic artifact binaries (latest-per-path by default; `--all` for all versions) |
+| [`enum_certificates`](#enum-certificates) | `certificate_bundles` | **content**<br>• PEM bundle: leaf cert + chain + private key (where export is permitted) |
+| [`enum_container_instances`](#enum-container-instances) | `container_env` | **metadata**<br>• Env vars + command/args for every container in each instance |
+| [`enum_core_compute`](#enum-core-compute) | `compute` | **metadata**<br>• Instance user-data / cloud-init<br>• Additional instance metadata<br>• Run-command history + per-execution output |
+| [`enum_dataflow`](#enum-dataflow) | `dataflow_scripts` | **content**<br>• Application driver script<br>• Dependency bundle archive (resolves `oci://` URIs) |
+| [`enum_datascience`](#enum-datascience) | `datascience_artifacts` | **content**<br>• Model artifact ZIPs<br>• Job artifact ZIPs |
+| [`enum_devops`](#enum-devops) | `devops_pipeline_config` | **metadata**<br>• Build pipeline parameter configs<br>• Deploy pipeline parameter configs<br>• **Not** code repositories (see note above) |
+| [`enum_functions`](#enum-functions) | `function_config` | **metadata**<br>• Application config JSON<br>• Per-function config JSON (developer-set env vars/settings) |
+| [`enum_iot`](#enum-iot) | `iot_models`, `iot_instances` | **content**<br>• Digital twin model specs<br>• Digital twin instance content |
+| [`enum_objectstorage`](#enum-objectstorage) | `buckets`, `objects`, `blobs`, `object_storage` | **content**<br>• Raw bytes of all enumerated objects (mirrors original bucket path hierarchy) |
+| [`enum_resourcemanager`](#enum-resourcemanager) | `orm_jobs`, `orm_templates`, `orm_variables` | **metadata**<br>• Job logs + config ZIP + state<br>**content**<br>• Stack Terraform config ZIP + state JSON<br>• Template config ZIP + logo |
+| [`enum_vault`](#enum-vault) | `vault_secrets` | **content**<br>• Plaintext secret values (requires permission to read secret bundles; equivalent to `--dump`) |
 
-**Example Module Commands**
-
-```bash
-# Common use case: Enumerate everything, graph everything, and download all token groups.
-modules run enum_all --comp --opengraph --download
-
-# TLDR: Enumerate and download all EXCEPT object storage token groups.
-modules run enum_all --not-downloads object_storage
-
-# TLDR: Run full cross-service enumeration with no download routing.
-modules run enum_all
-
-# TLDR: Run selected service groups with detail enrichment.
-modules run enum_all --comp --modules identity,core_network --get
-
-# TLDR: Run selected services and download only selected artifact/content groups.
-modules run enum_all --modules object_storage,resource_manager --download buckets,orm_variables
-
-# TLDR: Run selected services and download only selected artifact/content groups.
-modules run enum_all --comp --no-recursive-compartments --modules vault --download vault_secrets
-```
-
-<a id="enum-config-check"></a>
-### `enum_config_check`
-
-- **Service Group:** `Everything`
-- **Example Resources:** Saved config-audit findings, misconfiguration checks, compliance/risk signals derived from enumerated data.
-- **Category:** `Enumeration`
-- **Module Path:** `modules.everything.enumeration.enum_config_check`
-- **Author:** Scott (@WebbinRoot)
-- **What It Does:** Run saved-data configuration audits
-
-**Supported Flags**
-
-| Flag(s) | Description | Details |
-| --- | --- | --- |
-| `--json-out` | Write findings JSON to a file path. |  |
-| `--quiet` | Do not print report (still stores on session). | action=store_true |
-| `--services` | Comma-separated services to audit (default: all). Example: api_gateway,artifact_registry,bastion,blockchain,block_storage,cache,cloud_guard,compute,compute_instance_agent,container_registry,data_science,database,devops,dns,email,file_storage,functions,identity,identity_domains,iot,kubernetes,logging,managed_kafka,network_firewall,network_load_balancer,networking,notifications,object_storage,resource_manager,vault |  |
-
-**Example Module Commands**
-
-```bash
-# TLDR: Run module with default behavior and current scope.
-modules run enum_config_check
-# TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_config_check --services iam,network --json-out ./ocinferno_output/config-check.json
-# TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_config_check --quiet
-```
-
-## OpenGraph Modules
-
-<a id="enum-oracle-cloud-hound-data"></a>
-### `enum_oracle_cloud_hound_data`
-
-- **Service Group:** `OpenGraph`
-- **Example Resources:** OpenGraph nodes/edges, IAM relationship graph, CloudHound export JSON.
-- **Category:** `Enumeration`
-- **Module Path:** `modules.opengraph.enumeration.enum_oracle_cloud_hound_data`
-- **Author:** Scott (@WebbinRoot)
-- **What It Does:** Build OpenGraph nodes/edges and export OCI CloudHound JSON
-
-**Supported Flags**
-
-| Flag(s) | Description | Details |
-| --- | --- | --- |
-| `--apply-custom-node-attributes` | Push OCI custom node styles to BloodHound custom-nodes API after export. | action=store_true |
-| `--cond-eval` | IAM: attempt conditional evaluation | action=store_true; dest=conditional_evaluation |
-| `--custom-nodes-token` | Bearer token for custom-nodes API (or set OCINFERNO_CUSTOM_NODES_TOKEN). |  |
-| `--custom-nodes-url` | BloodHound custom-nodes API endpoint. | default=http://127.0.0.1:8080/api/v2/custom-nodes |
-| `--debug` | Enable debug logging | action=store_true |
-| `--debug-report` | Write a debug report JSON alongside output | action=store_true |
-| `--drop-no-cond-perms` | IAM: drop conditionals with no effective permissions. Modes: time, general, all (comma-separated; blank => all). | nargs=?; default=(False, False); metavar=MODES |
-| `--dynamic-groups` | Run only the dynamic-group membership build step. | action=store_true; dest=dynamic_groups_only |
-| `--expand-inherited` | IAM: expand inherited scope/location edges. | action=store_true; dest=expand_inheritance |
-| `--export-only` | Skip builds; only export opengraph_* tables | action=store_true |
-| `--groups` | Run only the group membership build step. | action=store_true; dest=groups_only |
-| `--include-all` | IAM: include all parsed IAM edges/nodes (not only default allowlist output). | action=store_true |
-| `--infer-domain` | IAM: infer identity domains (optional domain hint; blank => Default). | nargs=?; metavar=DOMAIN |
-| `--out` | Output JSON path (default: session-managed export path) |  |
-| `--reset` | Delete opengraph tables before build | action=store_true |
-
-**Example Module Commands**
-
-```bash
-# TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_oracle_cloud_hound_data --reset
-# TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_oracle_cloud_hound_data --export-only --out ./ocinferno_output/opengraph.json
-# TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_oracle_cloud_hound_data --expand-inherited --infer-domain
-```
-
-## Enumeration Modules
+---
 
 <a id="enum-apigateway"></a>
 ### `enum_apigateway`
@@ -580,6 +459,8 @@ modules run enum_core_network --drgs --drg-attachments --drg-id <drg_ocid> --get
 
 | Flag(s) | Description | Details |
 | --- | --- | --- |
+| `--autonomous-databases` | Enumerate Autonomous Databases (ADB) | action=store_true |
+| `--db-systems` | Enumerate Base Database DB Systems (VM/BM/Exadata) | action=store_true |
 | `--cache-clusters` | Enumerate cache-clusters | action=store_true |
 | `--cache-users` | Enumerate cache-users | action=store_true |
 | `--mysql` | Enumerate mysql | action=store_true |
@@ -591,7 +472,7 @@ modules run enum_core_network --drgs --drg-attachments --drg-id <drg_ocid> --get
 # TLDR: Run module with default scope.
 modules run enum_databases
 # TLDR: Run targeted enumeration.
-modules run enum_databases --nodes --users
+modules run enum_databases --autonomous-databases --db-systems
 ```
 
 <a id="enum-dataflow"></a>
@@ -753,9 +634,9 @@ modules run enum_devops --project-id <project_ocid>
 ```bash
 # TLDR: Run module with default scope.
 modules run enum_dns
-# TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_dns --zone-id <zone_ocid>
 # TLDR: Run targeted enumeration.
+modules run enum_dns --zones --zone-records
+# TLDR: Run targeted enumeration against explicit compartments.
 modules run enum_dns --cids <compartment_ocid>
 ```
 
@@ -767,7 +648,7 @@ modules run enum_dns --cids <compartment_ocid>
 - **Category:** `Enumeration`
 - **Module Path:** `modules.email.enumeration.enum_email`
 - **Author:** Scott (@WebbinRoot)
-- **What It Does:** Create SMTP creds and send mail via OCI Email Delivery
+- **What It Does:** Enumerate OCI Email Delivery resources (senders, domains, DKIM/SPF records, return paths, suppressions, submit-endpoint configuration)
 
 **Supported Flags**
 
@@ -868,7 +749,8 @@ modules run enum_functions
 
 **Get/Download Notes**
 
-- `--get` is accepted (`Reserved`) in this module.
+- `--get` is not registered by this module (`parse_wrapper_args(..., include_get=False)`) --
+  passing it is silently ignored, it has no effect.
 
 **Supported Flags**
 
@@ -876,13 +758,18 @@ modules run enum_functions
 | --- | --- | --- |
 | `--domains` | Enumerate identity domains | action=store_true |
 | `--iam` | Enumerate classic IAM policies | action=store_true |
-| `--idd-api-keys` | Enumerate identity domain API keys | action=store_true |
-| `--idd-app-roles` | Enumerate identity domain app roles | action=store_true |
+| `--principals` | Enumerate principals (users/groups/dynamic groups/memberships) | action=store_true |
 | `--idd-apps` | Enumerate identity domain applications | action=store_true |
+| `--idd-app-roles` | Enumerate identity domain app roles | action=store_true |
+| `--idd-api-keys` | Enumerate identity domain API keys | action=store_true |
 | `--idd-auth-tokens` | Enumerate identity domain auth tokens | action=store_true |
 | `--idd-grants` | Enumerate identity domain grants | action=store_true |
 | `--idd-password-policies` | Enumerate identity domain password policies | action=store_true |
-| `--principals` | Enumerate principals | action=store_true |
+| `--idd-mfa-settings` | Enumerate identity domain MFA / authentication factor settings | action=store_true |
+| `--idd`, `--idd-only` | (principals) Enumerate IDD principals only | action=store_true |
+| `--classic`, `--classic-only` | (principals) Enumerate classic principals only | action=store_true |
+| `--users` / `--groups` / `--dynamic-groups` / `--memberships` | (principals) Include these principal kinds | action=store_true |
+| `--domain-filter <substring>` | (principals) Filter IDD domains by substring | string |
 
 **Example Module Commands**
 
@@ -890,11 +777,11 @@ modules run enum_functions
 # TLDR: Run targeted enumeration.
 modules run enum_identity --domains
 # TLDR: Run targeted enumeration.
-modules run enum_identity --users --groups --dynamic-groups --memberships
+modules run enum_identity --principals --users --groups --dynamic-groups --memberships
 # TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_identity --domain-filter Default --idd-only
+modules run enum_identity --principals --domain-filter Default --idd-only
 # TLDR: Run a targeted scenario using the provided filters/options.
-modules run enum_identity --iam-policies --classic-only
+modules run enum_identity --principals --classic-only
 ```
 
 <a id="enum-iot"></a>
@@ -982,7 +869,7 @@ modules run enum_kubernetes --virtual-node-pools --vnp-ids <vnp_ocid_1>,<vnp_oci
 - **Category:** `Enumeration`
 - **Module Path:** `modules.logging.enumeration.enum_logs`
 - **Author:** Scott (@WebbinRoot)
-- **What It Does:** Enumerate all buckets and corresponding blobs
+- **What It Does:** Enumerate OCI Logging resources (log groups and logs)
 
 **Get/Download Notes**
 
@@ -1114,6 +1001,8 @@ modules run enum_notifications --topics --get
 | Flag(s) | Description | Details |
 | --- | --- | --- |
 | `--buckets` | Enumerate buckets | action=store_true |
+| `--pars` | Enumerate pre-authenticated requests (PARs) per bucket | action=store_true |
+| `--download-timeout <seconds>` | Per-bucket download wall-clock cap (0 = unlimited) | type=int; default=0 |
 | `--limit` | Limit matching objects per bucket (0 = no limit) |  |
 | `--max-bytes` | Only include objects <= this size |  |
 | `--min-bytes` | Only include objects >= this size |  |

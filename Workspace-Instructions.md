@@ -2,17 +2,17 @@
 
 This page documents the interactive workspace menu and command groups you use after startup.
 
-If you are still setting up authentication, start with [Authentication Reference](Auth-Reference) first.
+If you are still setting up authentication, start with [Authentication Reference](Authentication-Reference) first.
 
 ## Command Map
 
 | Command Group | Purpose | Common Subcommands |
 | --- | --- | --- |
 | `creds` | Inspect/swap credentials | `me`, `me-full`, `list`, `list-full`, `db-row`, `swap` |
-| `modules` | Discover and execute modules | `list`, `search`, `run` |
+| `modules` | Discover and execute modules | `list`, `search`, `info`, `run` |
 | `compartments` | Manage scan target scope | `list`, `add`, `set`, `rm` |
 | `data` | Export/query/wipe local SQLite data | `export`, `sql`, `wipe-service` |
-| `configs` | Workspace runtime defaults | `list`, `set`, `unset`, `regions list` |
+| `configs` | Workspace runtime defaults | `list`, `set`, `unset`, `regions list`, `auth-tokens` |
 | `oci` | Pass-through OCI CLI execution | `oci <args...>` |
 | `help`, `?`, `exit`, `quit` | Session control | n/a |
 
@@ -39,13 +39,15 @@ If you are still setting up authentication, start with [Authentication Reference
   - List available modules.
 - `modules search <keyword>`
   - Search module names/descriptions.
+- `modules info <module_name>`
+  - Show a module's category, service, and info blurb.
 - `modules run <module_name> [module args...]`
   - Run any module with module-specific flags.
 
 Example:
 
 ```bash
-modules run enum_all --comp --save --download
+modules run enum_all --comp --download
 ```
 
 ### `compartments`
@@ -62,7 +64,7 @@ modules run enum_all --comp --save --download
 ### `data`
 
 - `data export <csv|json|excel|treeimage> [--out-dir ...] [--out-file ...]`
-  - Export service DB data and hierarchy artifacts.
+  - Export service DB data and hierarchy artifacts. `excel` requires the optional `[excel]` extra (`pip install "ocinferno[excel]"`); `csv`/`json`/`treeimage` work in the base install.
 - `data sql --db <service|metadata> "<SQL>"`
   - Query SQLite directly.
 - `data wipe-service [--all-workspaces] [--yes]`
@@ -86,6 +88,19 @@ Use `configs` to control workspace defaults and runtime behavior.
   - Reset a key to its default.
 - `configs regions list`
   - List known OCI regions. Current default region is highlighted.
+- `configs auth-tokens list`
+  - Show OCI IAM auth tokens stored in the workspace for the active credential's user. Auth
+    tokens are used by modules that perform HTTPS git operations (e.g.
+    `exploit_devops_pipelines_rpst`, `exploit_devops_repositories_download`) as an alternative
+    to auto-creating temporary tokens.
+- `configs auth-tokens add --token-id <id> --token-value <val>`
+  - Store an existing auth token by its IAM token ID and secret value. The token must already
+    exist in OCI IAM (create it via the OCI Console or `oci iam auth-token create`). Storing
+    it here lets exploit modules reuse it without consuming your 2-token-per-user quota for
+    each run.
+- `configs auth-tokens delete --token-id <id>`
+  - Remove a stored auth token from the workspace by its IAM token ID. This only removes the
+    local record; it does not delete the token from OCI IAM.
 
 ## Config Keys
 
@@ -93,7 +108,7 @@ Use `configs` to control workspace defaults and runtime behavior.
 | --- | --- | --- | --- |
 | `proxy` | Global HTTP(S) proxy for module runs without explicit run proxy. | URL / host:port | `None` |
 | `current_default_region` | Workspace default OCI region. | OCI region string | `""` |
-| `module_auto_save` | Module save behavior when `--save/--no-save` is not explicitly passed. | `true`, `false` | `true` |
+| `module_auto_save` | Legacy config key; enumeration always persists to the DB as it runs regardless of this value. | `true`, `false` | `true` |
 | `rate_limit_seconds` | Base delay between API calls. | non-negative float | `0.0` |
 | `rate_limit_jitter_seconds` | Jitter added to base rate limit. | non-negative float | `0.0` |
 | `api_logging_enabled` | Enable API telemetry logging. | `true`, `false` | `false` |
@@ -108,8 +123,8 @@ Notes:
 
 ## Module Save and Cache Behavior
 
-- Modules auto-save to local SQLite during enumeration when `module_auto_save=true` (default), unless you explicitly pass `--no-save`.
-- Because of that local persistence, some module workflows can rely on previously saved data/cache if an initial list/discovery call fails (module-dependent behavior).
+- Modules always persist their results to local SQLite as they enumerate — there is no `--save`/`--no-save` opt-in flag.
+- Because of that persistence, some module workflows can rely on previously saved data/cache if an initial list/discovery call fails (module-dependent behavior).
 - If you need to target a specific resource directly, many modules support explicit OCID flags in the form `--<resource_name> <ocid>`.
 - Always check the module definition/flags for exact supported parameter names before running (`modules list`, module source, or module help output).
 
@@ -129,7 +144,6 @@ This executes the local `oci` binary outside of ocinferno.
 
 ```bash
 configs set current_default_region us-phoenix-1
-configs set module_auto_save true
 configs set api_logging_enabled true
 configs set api_logging_verbosity standard
 ```
@@ -160,7 +174,7 @@ configs unset proxy
 ```bash
 compartments list
 compartments set
-modules run enum_all --comp --save
+modules run enum_all --comp
 data sql --db service "SELECT * FROM identity_policies LIMIT 20"
 ```
 

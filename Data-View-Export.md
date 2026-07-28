@@ -28,7 +28,7 @@ Notes:
 Supported formats:
 - `csv`
 - `json`
-- `excel`
+- `excel` (requires the optional `[excel]` extra: `pip install "ocinferno[excel]"`)
 - `treeimage`
 
 Examples:
@@ -43,7 +43,7 @@ data export treeimage --out-file ./exports/tenant_tree.png
 ## Common Review Flow
 
 ```bash
-modules run enum_all --save --comp
+modules run enum_all --comp
 data export excel --out-dir ./report_excel
 data export json --out-dir ./report_json
 ```
@@ -56,5 +56,5 @@ data export json --out-dir ./report_json
 ## Related Pages
 
 - Workspace commands and config defaults: [Workspace Instructions](Workspace-Instructions)
-- Module flags and execution details: [CLI Module Reference](CLI-Module-Reference)
+- Module flags and execution details: [Orchestration Module Reference](Orchestration-Module-Reference)
 - Static findings catalog: [ConfigChecker - Static Config Checks](Config-Checks-Reference)

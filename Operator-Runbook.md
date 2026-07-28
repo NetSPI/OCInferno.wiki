@@ -9,39 +9,39 @@ For first-time setup, use [Getting Started](Getting-Started).
 1. Set active profile and scope:
 
 ```bash
-profiles list
-profiles set <profile_name>
+creds list
+creds swap <credname>
 compartments set
 ```
 
 2. Enumerate baseline data:
 
 ```bash
-modules run enum_comp --save
+modules run enum_comp
 modules run enum_all --download --get --comp --opengraph
 ```
 
 3. Build OpenGraph output:
 
 ```bash
-modules run enum_oracle_cloud_hound_data --reset --out opengraph.json
+modules run process_oracle_cloud_hound_data --reset --out opengraph.json
 ```
 
-4. Export operator review artifacts:
+4. Export operator review artifacts (Excel export needs the optional `[excel]` extra — `pip install "ocinferno[excel]"`):
 
 ```bash
 data export excel --out-dir ./report_excel
 ```
 
-## Auto-Save Behavior
+## Persistence Behavior
 
-- `module_auto_save` defaults to `true`.
-- Use `--no-save` for dry runs.
+- Enumeration modules always persist their results to the DB as they run — there is no `--save`/`--no-save`
+  opt-in flag on the module runner.
+- To review saved workspace configuration after enumeration:
 
 ```bash
-configs get module_auto_save
-configs set module_auto_save false
-modules run enum_identity --no-save
+configs list
+data sql --db service "SELECT count(*) FROM identity_users"
 ```
 
 ## Output Location Guidelines
@@ -51,7 +51,7 @@ modules run enum_identity --no-save
 - Prefer explicit output paths for repeatable investigations:
 
 ```bash
-modules run enum_oracle_cloud_hound_data --out ./artifacts/opengraph.json
+modules run process_oracle_cloud_hound_data --out ./artifacts/opengraph.json
 data export json --out-dir ./artifacts/export_json
 ```
 
@@ -88,9 +88,10 @@ Then rerun the full release gate commands above.
 ## Troubleshooting Quick Checks
 
 1. Missing OpenGraph edges:
-   verify source module tables were saved (`--save` or `module_auto_save=true`).
+   verify the source enum module actually ran (and against the right compartment scope) -- enumeration always
+   persists results, so a gap usually means the module wasn't run there yet.
 2. Identity-domain edge gaps:
-   rerun `enum_identity --save` in the target scope.
+   rerun `enum_identity` in the target scope.
 3. Empty graph sections:
    confirm whether `--include-all` is needed for your analysis mode.
 4. Golden mismatches:
@@ -98,6 +99,6 @@ Then rerun the full release gate commands above.
 
 ## Related References
 
-- Module flags: [CLI Module Reference](CLI-Module-Reference)
+- Module flags: [Orchestration Module Reference](Orchestration-Module-Reference)
 - Graph internals: [OpenGraph - Node/Edge Tables](OpenGraph-Node-Edge-Tables)
 - Conditional behavior: [OpenGraph - IAM Conditionals](IAM-Conditionals)

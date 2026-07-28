@@ -12,8 +12,9 @@
     - [OCI_CAN_CREATE_POLICY (OCI_POLICY_CAN_GRANT_ALL_RESOURCES)](#oci_can_create_policy-oci_policy_can_grant_all_resources)
     - [OCI_UPDATE_POLICY (OCI_UPDATED_ACCESS_TO_ALL_RESOURCES)](#oci_update_policy-oci_updated_access_to_all_resources)
     - [OCI_UPDATE_DYNAMIC_GROUP_RULES](#oci_update_dynamic_group_rules)
-    - [OCI_UPDATE_USER](#oci_update_user)
     - [OCI_CREATE_INSTANCE_AGENT_COMMAND (OCI_RUN_COMMAND)](#oci_create_instance_agent_command-oci_run_command)
+  - [RPST Extraction (Workload Injection)](#rpst-extraction-workload-injection)
+    - [GENERATE_RPST](#generate_rpst)
   - [Multiple Permission Priv Escalation](#multiple-permission-priv-escalation)
     - [OCI_ADD_SELF_TO_GROUP](#oci_add_self_to_group)
     - [OCI_CREATE_USER_API_KEY](#oci_create_user_api_key)
@@ -90,7 +91,7 @@ In the example below, the displayed edge is `OCI_MANAGE`, and the edge metadata 
 
 **OCI CLI Example**
 ```bash
-oci iam group create --name "attacker-group" --description "temp"
+oci iam group create --name "pentester-group" --description "temp"
 ```
 
 **Operator Notes**
@@ -176,7 +177,7 @@ Example OCI IAM: Assume you have the following policy on Compartment Test1234: `
 | --- | --- |
 | Minimum Permissions | `POLICY_CREATE` on `policies`. |
 | Minimum Verb | `manage` on `policies`. |
-| Impact | Create a new IAM policy for a specific compartment. The new policy could give the current caller `manage` permissions on `all-resources` essentially giving the user administrator for all resources at a given compartment and corresponding child compartmnets. The impact is relative to what compartment you can call POLICY_CREATE on. If you can create a policy at the tenant level, then a policy to give you acces to `all-resources` would extend to ALL compartments by inheritance. You could also create a policy with a subject of `any-user` or `any-group` if you are unable to specify your current user exactly. |
+| Impact | Create a new IAM policy for a specific compartment. The new policy could give the current caller `manage` permissions on `all-resources` essentially giving the user administrator for all resources at a given compartment and corresponding child compartments. The impact is relative to what compartment you can call POLICY_CREATE on. If you can create a policy at the tenant level, then a policy to give you access to `all-resources` would extend to ALL compartments by inheritance. You could also create a policy with a subject of `any-user` or `any-group` if you are unable to specify your current user exactly. |
 | Reference | IAM Policy Reference |
 
 
@@ -193,7 +194,7 @@ Allow group DomainName/GroupName to manage policies in tenancy
 ```bash
 oci iam policy create \
   --compartment-id <target_compartment_ocid> \
-  --name "attacker-policy" \
+  --name "pentester-policy" \
   --description "temp" \
   --statements '<STATEMENTS_JSON_ARRAY>'
 
@@ -231,7 +232,7 @@ Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIde
 | --- | --- |
 | Minimum Permissions | `POLICY_UPDATE` on `policies`. |
 | Minimum Verb | `manage` on `policies`. |
-| Impact | Update an existing IAM policy for allowed compartments. You could add a statement to the policy granting the current caller `manage` permissions on `all-resources` essentially giving the user administrator for all resources at a given compartment and corresponding child compartmnets. The impact is relative to what compartment you can call POLICY_UPDATE on. If you can update a policy at the tenant level, then a policy to give you acces to `all-resources` would extend to ALL compartments by inheritance. You could also create a policy with a subject of `any-user` or `any-group` if you are unable to specify your current user exactly.<br>**Note**: You cannot "append" to a policy. Updating a policy requires you to suppply all statements else they will be wiped when updating.</br> |
+| Impact | Update an existing IAM policy for allowed compartments. You could add a statement to the policy granting the current caller `manage` permissions on `all-resources` essentially giving the user administrator for all resources at a given compartment and corresponding child compartments. The impact is relative to what compartment you can call POLICY_UPDATE on. If you can update a policy at the tenant level, then a policy to give you access to `all-resources` would extend to ALL compartments by inheritance. You could also create a policy with a subject of `any-user` or `any-group` if you are unable to specify your current user exactly.<br>**Note**: You cannot "append" to a policy. Updating a policy requires you to supply all statements or they will be wiped when updating.</br> |
 | Reference | IAM Policy Reference |
 
 
@@ -282,7 +283,7 @@ Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIde
 | --- | --- |
 | Minimum Permissions | `DYNAMIC_GROUP_UPDATE` on `dynamic-groups`. |
 | Minimum Verb | `use` on `dynamic-groups` (or broader, such as `manage`). |
-| Impact | Update dynamic group matching rules to include attacker-controlled **resources** (for example, a compute instance or function). This can enable a pivot into the dynamic group’s effective IAM permissions by acting as that resource principal. This is an indirect escalation path, not a direct user/group membership change. |
+| Impact | Update dynamic group matching rules to include pentester-controlled **resources** (for example, a compute instance or function). This can enable a pivot into the dynamic group’s effective IAM permissions by acting as that resource principal. This is an indirect escalation path, not a direct user/group membership change. |
 | References | IAM Policy Reference<br>Policy Basics |
 
 
@@ -299,55 +300,22 @@ Allow group DomainName/GroupName to use dynamic-groups in tenancy
 ```bash
 oci iam dynamic-group update \
   --dynamic-group-id <dg_ocid> \
-  --matching-rule "ANY { resource.id = '<attacker_resource_ocid>' }"
+  --matching-rule "ANY { resource.id = '<pentester_resource_ocid>' }"
 
 ```
 
-Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup' to use dynamic-groups in compartment Test1234`. Finally assume there is a dynamic group called `DynamicGroup1234` in the `StartingIdentityDomain` domain. Observe the nodes and edges shown below demonstrating that `StartingGroup` could change the dyanmic group matching rules thus getting access to the dynamic grou node **assuming** the tester also has access to an instance or resource that would match the updated matching rules:
+Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup' to use dynamic-groups in compartment Test1234`. Finally assume there is a dynamic group called `DynamicGroup1234` in the `StartingIdentityDomain` domain. Observe the nodes and edges shown below demonstrating that `StartingGroup` could change the dynamic group matching rules thus getting access to the dynamic group node **assuming** the tester also has access to an instance or resource that would match the updated matching rules:
 
 ![alt text](_images/dynamic-group-edge.png)
 
 **Operator Notes**
-1. Small rule changes can include attacker-controlled resources.
+1. Small rule changes can include pentester-controlled resources.
 2. Once included, those resources inherit the dynamic group’s permissions.
 
 **Defensive Controls**
 1. Restrict dynamic-group updates to a small admin group.
 2. Require reviews for DG matching rule changes.
 3. Monitor DG rule changes and alert on unexpected resource inclusion.
-
-
-#### OCI_UPDATE_USER
-
-**Quick Summary**
-
-| Field | Value |
-| --- | --- |
-| Minimum Permissions | `USER_UPDATE` on `users`. |
-| Minimum Verb | `use` on `users`. |
-| Impact | Update an existing IAM user to change their email addresss. You could then go through the Forgot Password workflow or, for example, trigger a password reset for the user. |
-| Reference | IAM Policy Reference |
-
-**Example Policies**
-```bash
-# Policy 1
-Allow group DomainName/GroupName to {USER_UPDATE} in tenancy
-
-# Policy 2
-Allow group DomainName/GroupName to use users in tenancy
-```
-
-**Operator Notes**
-1. Often only becomes direct escalation when combined with stronger credential-control capabilities.
-
-Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup' to use users in compartment Test1234`. Observe the nodes and edges shown below demonstrating the capabilities:
-
-![alt text](_images/update-user.png)
-
-**Defensive Controls**
-1. Restrict `USER_UPDATE` to narrow admin functions.
-2. Alert on sensitive user profile/auth changes.
-3. Review combinations with other user credential permissions.
 
 
 #### OCI_CREATE_INSTANCE_AGENT_COMMAND (OCI_RUN_COMMAND)
@@ -371,7 +339,7 @@ Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIde
 **Example Policies**
 ```bash
 # Caller-side create permission
-Allow group <attacker_group> to use instance-agent-command-family in compartment <target_compartment>
+Allow group <pentester_group> to use instance-agent-command-family in compartment <target_compartment>
 
 # Dynamic-group side execution permission (confirmation signal)
 Allow dynamic-group <target_dynamic_group> to use instance-agent-command-execution-family in compartment <target_compartment>
@@ -385,7 +353,7 @@ oci compute instance-agent-command create \
   --content 'echo hello'
 ```
 
-Example OCI IAM: Assume we have three compute instances. Instance 1 (`instance1`) has the `Run Command` plugin disabled. Intance 2 (`instance2`) has the `Run Command` plugin enabled **but** has no permissions setup to make run commands execute successfuly. Instance 3 (`instance3`) has the `Run Command` plugin enabled **and** is included in a dynamic group with necessary permissions so commands will run.
+Example OCI IAM: Assume we have three compute instances. Instance 1 (`instance1`) has the `Run Command` plugin disabled. Instance 2 (`instance2`) has the `Run Command` plugin enabled **but** has no permissions set up to make run commands execute successfully. Instance 3 (`instance3`) has the `Run Command` plugin enabled **and** is included in a dynamic group with necessary permissions so commands will run.
 
 Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup' to {INSTANCE_AGENT_COMMAND_CREATE} in compartment Test1234`. Observe the nodes and edges relative to each instance scenario. Another policy at the same compartment allows a dynamic group access to execution family: `Allow dynamic-group 'StartingIdentityDomain'/'InstanceRunCommandDynamicgroup' to use instance-agent-command-execution-family in compartment Test1234 where request.instance.id=target.instance.id`.
 
@@ -395,6 +363,85 @@ Assume a policy also exists on Compartment `test1234` as follows: `Allow group '
 1. Minimize identities with Run Command create rights.
 2. Restrict `instance-agent-command-execution-family` on dynamic groups to tightly controlled workloads.
 3. Alert on Run Command creation targeting high-value instances.
+
+
+### RPST Extraction (Workload Injection)
+
+#### GENERATE_RPST
+
+**Quick Summary**
+
+| Field | Value |
+| --- | --- |
+| Minimum Verb | `manage` on the relevant resource family (some targets also trigger on `use`). |
+| Impact | Inject malicious code or configuration into a resource-principal-bearing workload → steal its Resource Principal Session Token (RPST) at next invocation/run → load the credential into OCInferno and act as that workload's dynamic-group-bound identity. Targets span 17 resource types across compute, serverless, data, and database services. |
+| References | [Exploit-Module-Reference](Exploit-Module-Reference) — per-module Script Analysis and Without-OCInferno walkthroughs. |
+
+**Modeling Note**
+
+`GENERATE_RPST` is emitted for each target resource node separately. A statement granting `manage` on `functions-family` at tenancy produces `GENERATE_RPST` edges from that `OCIPolicyStatement` to every `OCIFunctionFunction` node in scope (plus to the `fn-function@<loc>` scope node). The operator then picks the function whose dynamic-group grants are most useful to inherit.
+
+When `OCI_MANAGE` exists on the same destination, `GENERATE_RPST` is suppressed into `OCI_MANAGE`'s `includes_other_edges` to reduce graph noise (the manage-level control already implies the injection capability).
+
+**Target Reference**
+
+| Target | Minimum Verb | Exploit Module | Mechanism |
+| --- | --- | --- | --- |
+| OCI Functions (`fn-function`, `functions-family`) | `manage` | `exploit_generate_rpst_fn` | Replace function code with RPST-exfil handler; invoke function |
+| DevOps Build Pipeline (`devops-build-family`, `devops-family`) | `manage` or `use` | `exploit_generate_rpst_devops` | Inject build stage with inline Python RPST exfil; trigger build run |
+| DevOps Deploy Pipeline (`devops-deploy-family`, `devops-family`) | `manage` or `use` | `exploit_generate_rpst_devops` | Inject shell stage into deploy pipeline; trigger deployment run |
+| Data Flow Run (`dataflow-family`) | `manage` | `exploit_generate_rpst_df` | Submit custom PySpark run; RPST at `/var/run/secrets/resource-principal/rpst.jwt` |
+| Container Instances (`compute-container-family`) | `manage` | `exploit_generate_rpst_ci` | Launch/restart instance with custom image; RPST at `/var/oci/rp-identity/latest/session_token` |
+| Data Science Job Run (`data-science-family`) | `manage` | `exploit_generate_rpst_ds` | Submit custom job run script; exfil RPST during execution |
+| Data Science Notebook Session (`data-science-family`) | `manage` or `use` | `exploit_generate_rpst_ds` | Create/activate session with startup code; exfil RPST during initialization |
+| Data Science Pipeline Run (`data-science-family`) | `manage` | `exploit_generate_rpst_ds` | Submit pipeline run with malicious step script |
+| Data Science Model Deployment (`data-science-family`) | `manage` or `use` | `exploit_generate_rpst_ds` | Create/update deployment with poisoned model container |
+| OKE Cluster (`cluster-family`, `cluster-node-pools`) | `manage` or `use` | `exploit_generate_rpst_oke` | Schedule pod; call proxymux at `https://$KUBERNETES_SERVICE_HOST:12250/resourcePrincipalSessionTokens` with pod's K8s service-account JWT → RPST |
+| Compute Instance (`instance-family`) | `manage` | (IMDS cert harvest) | cloud-init script harvests Instance Principal cert material from IMDS; load via `--reference-file` not `resource-principal` mode |
+| Big Data Service (`big-data-service-family`) | `manage` or `use` | — | Set `bootstrapScriptUrl` via UpdateBdsInstance + AddWorkerNodes; new node reads RPST from `/etc/security/tokens/` |
+| Data Integration Workspace (`dis-workspace-family`) | `manage` or `use` | — | Create REST task with OCI request signing → trigger task run → RPST signs outbound request (visible in Authorization header) |
+| Autonomous Database (`database-family`) | `manage` | — | `DBMS_CLOUD_ADMIN.ENABLE_RESOURCE_PRINCIPAL()` then exfil via `UTL_HTTP` or SQL query |
+| MySQL HeatWave (`mysql-family`) | `manage` | — | Stored procedure or HeatWave ML call exfils RPST via outbound HTTP |
+| Oracle Integration Cloud (`integration-family`) | `manage` | — | Create REST adapter integration flow → trigger → RPST signs outbound request |
+| GoldenGate (`goldengate-deployment-family`) | `manage` | — | Update deployment config; RPST available in GoldenGate runtime env vars |
+
+**Example IAM Policies**
+```bash
+# Triggers GENERATE_RPST on all OCIFunctionFunction nodes in compartment
+Allow group 'StartingDomain'/'StartingGroup' to manage fn-app in compartment Prod
+Allow group 'StartingDomain'/'StartingGroup' to manage functions-family in compartment Prod
+
+# Triggers GENERATE_RPST on DevOps pipelines (build and deploy)
+Allow group 'StartingDomain'/'StartingGroup' to manage devops-family in compartment Prod
+
+# Triggers GENERATE_RPST on Data Science resources
+Allow group 'StartingDomain'/'StartingGroup' to manage data-science-family in compartment Prod
+
+# Triggers GENERATE_RPST on OKE
+Allow group 'StartingDomain'/'StartingGroup' to use cluster-family in compartment Prod
+```
+
+**OCInferno Example**
+```bash
+# List all enumerated functions in scope, pick one, inject payload and invoke
+modules run exploit_generate_rpst_fn
+
+# With pre-selected target
+modules run exploit_generate_rpst_fn --function-id ocid1.fnfunc.oc1.phx.FUNCTION_OCID
+
+# Data Science — covers job runs, notebook sessions, pipeline runs, model deployments
+modules run exploit_generate_rpst_ds
+
+# DevOps — covers both build and deploy pipelines
+modules run exploit_generate_rpst_devops
+```
+
+**Operator Notes**
+1. The RPST grants the workload's dynamic-group permissions — not the calling principal's permissions. Useful when the function/pipeline is in a more privileged dynamic group.
+2. OKE uses a different mechanism (proxymux call via workload identity) rather than a file-based RPST path. Load with `--resource-principal` and the cluster's RPST.
+3. Compute Instance targets use Instance Principal (IMDS cert), not a file-based RPST — load with `--instance-principal` or `--reference-file`.
+4. The injection is detectable: new function code versions, new build stages, new container image deployments, or unusual API calls all leave audit trails.
+
 
 
 ### Multiple Permission Priv Escalation
@@ -412,8 +459,8 @@ Assume a policy also exists on Compartment `test1234` as follows: `Allow group '
 
 **Example Policies**
 ```bash
-Allow group 'StartingIdentityDomain'/'StartingGroup'to use users in compartment Test1234
-Allow group 'StartingIdentityDomain'/'StartingGroup'to use users in compartment Test1234
+Allow group 'StartingIdentityDomain'/'StartingGroup' to use users in compartment Test1234
+Allow group 'StartingIdentityDomain'/'StartingGroup' to manage groups in compartment Test1234
 ```
 
 **Operator Notes**
@@ -422,7 +469,7 @@ Allow group 'StartingIdentityDomain'/'StartingGroup'to use users in compartment 
 3. Identity Domain role-based group self-placement (`IDD_*_ADD_SELF_TO_GROUP`) remains documented under [Identity Domain IDCS Role Playbook](#identity-domain-idcs-role-playbook).
 
 
-Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup'to {USER_UPDATE,GROUP_UPDATE} in compartment Test1234`. Observe how the user can add themselves to other groups. Note this would include groups in OTHER identity domains at the compartment or sub-compartemnt level although only one identity domain/compartment is shown here:
+Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup' to {USER_UPDATE,GROUP_UPDATE} in compartment Test1234`. Observe how the user can add themselves to other groups. Note this would include groups in OTHER identity domains at the compartment or sub-compartment level although only one identity domain/compartment is shown here:
 
 ![alt text](_images/oci-add-self-to-group.png)
 
@@ -435,7 +482,9 @@ Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIde
 | --- | --- |
 | Minimum Permissions | `USER_UPDATE` + `USER_APIKEY_ADD` on `users`. |
 | Minimum Verb | `manage` on `users` (editing a user requires `use` but adding an API key requires `manage`). |
-| Impact | Create an API key for another user and invoke OCI APIs as that user.<br>Because `users` is not domain-scoped, this can enable cross identity-domain movement.<br><br>**Note:** Per OCI docs, "A user automatically can generate and manage their own API keys in the Console or API. An administrator doesn't need to write a policy to give the user that ability." An impliced `OCI_CREATE_USER_API_KEY` exists for all users pointing to themselves. While not shown in the graph, but it is relevant for persistence. |
+| Impact | Create an API key for another user and invoke OCI APIs as that user.<br>Because `users` is not domain-scoped, this can enable cross identity-domain movement.<br><br>**Note:** Per OCI docs, "A user automatically can generate and manage their own API keys in the Console or API. An administrator doesn't need to write a policy to give the user that ability." An implied `OCI_CREATE_USER_API_KEY` exists for all users pointing to themselves. While not shown in the graph, it is relevant for persistence. |
+| Authorization Source | **OCI IAM policy** (`USER_UPDATE` + `USER_APIKEY_ADD`). This is what the `OCI_` prefix denotes: the capability is granted by a policy statement. The **identity-domain** analog, where the same capability is instead granted by an IDD admin app-role, is `IDD_CREATE_USER_API_KEY` (collapsed into `IDD_USER_ADMIN` / `IDD_IDENTITY_ADMIN_USER` -- see below). The classic `IdentityClient.upload_api_key` path works for both classic-IAM and domain users. |
+| Exploit Module | `modules run exploit_add_user_api_key --user-ocid <TARGET_USER_OCID>` (omit all flags to pick a user interactively from the workspace DB). The exported edge also carries a pre-filled `example_command` property generated from its endpoint nodes. |
 | References | IAM Policy Reference<br>API Signing Keys<br>Upload API Signing Key |
 
 **Example Policies**
@@ -455,7 +504,7 @@ Allow [any-user | any-group] to manage users in tenancy
 
 **OCInferno Example**
 ```bash
-[LOG 2026-03-12T21:40:50Z] module: START COMING_SOON exploit module (perm=N/A)
+[LOG 2026-03-12T21:40:50Z] module: START exploit_add_user_api_key (perm=N/A)
 [*] Identity Domains
   [1] [TRUNCATED]
   [7] DOMAIN_ONE | <domain_ocid_redacted_7>
@@ -465,7 +514,7 @@ Select a number (or ENTER to cancel): 7
   [2] UserTwo UserTwo | ocid=<user_ocid_redacted_2>
 Select a number (or ENTER to cancel): 1
 Credential label [iddkey_identityad_260312214053]: TEST3
-Description [OCInferno COMING_SOON exploit flow 20260312T214053Z]: TEST3
+Description [OCInferno exploit flow 20260312T214053Z]: TEST3
 [*] Registered credential label: TEST3
 Switch to this credential label now? [y/N]: N
 [*] Queued credential label for later switch workflow: TEST3
@@ -501,11 +550,11 @@ Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIde
 | Impact | create compute instances in-scope; can become a dynamic-group privilege pivot when matching rules are satisfiable. |
 | References | IAM Policy Reference<br>LaunchInstance API |
 
-** EXSAMPLE POLICIES **
+**Example Policies**
 
 ```bash
 # 1) Create VCN
-Allow group 'StartingIdentityDomain'/'StartingGroup'to {VCN_CREATE} in compartment Test1234
+Allow group 'StartingIdentityDomain'/'StartingGroup' to {VCN_CREATE} in compartment Test1234
 
 # 2) Create Internet Gateway
 Allow group 'StartingIdentityDomain'/'StartingGroup' to {INTERNET_GATEWAY_CREATE,VCN_ATTACH} in compartment Test1234
@@ -522,11 +571,11 @@ Allow group 'StartingIdentityDomain'/'StartingGroup' to {SUBNET_READ,SUBNET_CREA
 # 6) Deploy instance
 
 # instances
-Allow group 'StartingIdentityDomain'/'StartingGroup'to {INSTANCE_CREATE} in compartment Test1234
+Allow group 'StartingIdentityDomain'/'StartingGroup' to {INSTANCE_CREATE} in compartment Test1234
 # vnics
-Allow group 'StartingIdentityDomain'/'StartingGroup'to {VNIC_ATTACH,VNIC_CREATE} in compartment Test1234
+Allow group 'StartingIdentityDomain'/'StartingGroup' to {VNIC_ATTACH,VNIC_CREATE} in compartment Test1234
 # subnet
-Allow group 'StartingIdentityDomain'/'StartingGroup'to {SUBNET_READ,SUBNET_ATTACH} in compartment Test1234
+Allow group 'StartingIdentityDomain'/'StartingGroup' to {SUBNET_READ,SUBNET_ATTACH} in compartment Test1234
 ```
 
 **OCI SCRIPT**
@@ -670,7 +719,7 @@ echo "INSTANCE_ID=$INSTANCE_ID"
 1. The raw edge models create capability only (`new-compute-instance@<location>` sink scope).
 2. Derived logic can then model whether newly created instances can land in privileged dynamic-groups.
 
-Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume policies also exist on Compartment `test1234` granting: `INSTANCE_CREATE`, `VNIC_CREATE`, `VNIC_ATTACH`, `SUBNET_READ`, and `SUBNET_ATTACH`. Assume there is a dynamic grou called `DYNAMICGROUP1234` that has a matching rule matching all `resource.type = instance`. Observe below how when you can createa n instance that could be added to a dynamic gorup, it creates the OCI_CREATE_INSTANCE and INSTANCE_CAN_JOIN_DG edges. Note if there is no INSTANCE_CAN_JOIN_DG edge then no OCI_CREATE_INSTANCE edge is created.
+Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume policies also exist on Compartment `test1234` granting: `INSTANCE_CREATE`, `VNIC_CREATE`, `VNIC_ATTACH`, `SUBNET_READ`, and `SUBNET_ATTACH`. Assume there is a dynamic group called `DYNAMICGROUP1234` that has a matching rule matching all `resource.type = instance`. Observe below how when you can create an instance that could be added to a dynamic group, it creates the OCI_CREATE_INSTANCE and INSTANCE_CAN_JOIN_DG edges. Note if there is no INSTANCE_CAN_JOIN_DG edge then no OCI_CREATE_INSTANCE edge is created.
 
 ![alt text](_images/oci-create-instance.png)
 
@@ -920,9 +969,11 @@ Example IDCSApp: Assume a user in the `StartingIdentityDomain` called `MyTestCal
 | --- | --- |
 | Applicable Roles | `Identity Domain Administrator` |
 | Summary | High-impact administrative control over users in the same identity domain. |
+| Collapsed Capabilities | Includes `IDD_CREATE_USER_API_KEY` -- the identity-domain analog of `OCI_CREATE_USER_API_KEY`. The difference is the **authorization source**: `OCI_CREATE_USER_API_KEY` is granted by an **OCI IAM policy** (`USER_UPDATE` + `USER_APIKEY_ADD`), whereas `IDD_CREATE_USER_API_KEY` is granted by this **identity-domain admin app-role** and executed against the domain's SCIM admin API (`/admin/v1/ApiKeys`). It is not emitted as its own edge for admin roles -- it is listed in this edge's `includes_other_edges` and named here. |
 
 **Abuse Paths**
 1. Account takeovers via email change/password reset
+2. **Create an API signing key for the user** (collapsed `IDD_CREATE_USER_API_KEY`) → non-interactive API access as that user. Exploit: `modules run exploit_add_user_api_key --user-ocid <TARGET_USER_OCID> --idd --domain-url <DOMAIN_URL> --yes` (the edge's `example_command` is pre-filled from the graph). Requires holding this admin app-role -- a principal with only OCI policy permissions would use `OCI_CREATE_USER_API_KEY` instead.
 
 ![alt text](_images/idd-domain-admin.png)
 
@@ -934,9 +985,11 @@ Example IDCSApp: Assume a user in the `StartingIdentityDomain` called `MyTestCal
 | --- | --- |
 | Applicable Roles | `User Administrator` |
 | Summary | High-impact administrative control over users in the same identity domain. |
+| Collapsed Capabilities | Includes `IDD_CREATE_USER_API_KEY` (see `IDD_IDENTITY_ADMIN_USER` above for the full policy-vs-identity-domain-authz explanation). Authorization here comes from the `User Administrator` app-role, not an OCI policy. |
 
 **Abuse Paths**
 1. Account takeovers via email change/password reset
+2. **Create an API signing key for the user** (collapsed `IDD_CREATE_USER_API_KEY`) → non-interactive API access as that user. Exploit: `modules run exploit_add_user_api_key --user-ocid <TARGET_USER_OCID> --idd --domain-url <DOMAIN_URL> --yes`.
 
 ![alt text](_images/idd-user-admin.png)
 
@@ -1128,7 +1181,7 @@ Example (`OCI_CREATE_INSTANCE` prerequisite shape in current defaults):
 
 1. Rebuild graph output:
 ```bash
-modules run enum_oracle_cloud_hound_data --reset --out test_allowlist.json --debug --debug-report
+modules run process_oracle_cloud_hound_data --reset --out test_allowlist.json --debug --debug-report
 ```
 2. Confirm raw edge exists in `test_allowlist.json` with expected source/destination.
 3. If the edge should resolve to specific resources, verify `OCI_SPECIFIC_RESOURCE` expansion is present.

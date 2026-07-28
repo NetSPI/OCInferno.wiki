@@ -1,9 +1,6 @@
 # Downloads to Disk
 
-> Note: This page is a work in progress.
-> It is being actively expanded and refined.
-
-If you are new to OCInferno, read [Getting Started](Getting-Started), [CLI Module Reference](CLI-Module-Reference), and [Authentication Reference](Auth-Reference) first.
+If you are new to OCInferno, read [Getting Started](Getting-Started), [Orchestration Module Reference](Orchestration-Module-Reference), and [Authentication Reference](Authentication-Reference) first.
 
 This page focuses on what is actually written to disk when using `--download`, where files are stored, and which modules/tokens produce each artifact type.
 
@@ -14,11 +11,16 @@ This page focuses on what is actually written to disk when using `--download`, w
 - [Downloaded Artifacts by Module](#downloaded-artifacts-by-module)
   - [Object Storage Downloads](#object-storage-downloads)
   - [Vault Secret Bundle Downloads](#vault-secret-bundle-downloads)
-  - [Vault Deep Dive (Preserved Walkthrough)](#vault-deep-dive-preserved-walkthrough)
   - [API Gateway Downloads](#api-gateway-downloads)
   - [Artifact Registry Downloads](#artifact-registry-downloads)
   - [Core Compute Downloads](#core-compute-downloads)
   - [Resource Manager Template Downloads](#resource-manager-template-downloads)
+  - [Functions Config Downloads](#functions-config-downloads)
+  - [Container Instances Config Downloads](#container-instances-config-downloads)
+  - [DevOps Pipeline Config Downloads](#devops-pipeline-config-downloads)
+  - [Certificate Bundle Downloads](#certificate-bundle-downloads)
+  - [DataFlow Script Downloads](#dataflow-script-downloads)
+  - [Data Science Artifact Downloads](#data-science-artifact-downloads)
 - [enum_all Download Tokens](#enum_all-download-tokens)
 - [Quick Command Recipes](#quick-command-recipes)
 - [Troubleshooting](#troubleshooting)
@@ -81,90 +83,6 @@ Typical path:
 Common flags:
 - `--secrets --download`
 - Optional selectors: `--version-number`, `--version-range`, `--stage`, `--secret-version-name`, `--secret-name`
-
-#### Vault Deep Dive
-
-OCI uses Vault service resources (vaults and keys) plus secret management resources (secrets/versions/bundles). For download workflows, the key artifact is secret bundle content because that contains the retrievable secret value.
-
-##### Secret Creation Workflow (UI)
-
-- A user creates a `Vault` in the target compartment.
-![Vault Secret 1](_images/vault-secret-01.png)
-
-- A user creates an encryption key inside a vault.
-![Vault Secret 2](_images/vault-secret-02.png)
-![Vault Secret 3](_images/vault-secret-03.png)
-![Vault Secret 4](_images/vault-secret-04.png)
-
-- A user creates secrets through Secret Management.
-![Vault Secret 5](_images/vault-secret-05.png)
-![Vault Secret 6](_images/vault-secret-06.png)
-![Vault Secret 7](_images/vault-secret-07.png)
-
-- A user creates additional secret versions over time.
-![Vault Secret 8](_images/vault-secret-08.png)
-![Vault Secret 9](_images/vault-secret-09.png)
-![Vault Secret 10](_images/vault-secret-10.png)
-
-##### Secret Bundle Model
-
-- Secret values are retrieved from secret bundle APIs.
-- Bundle versions align 1:1 with secret versions.
-- If a secret has multiple versions, each version can have a corresponding downloadable bundle value.
-
-##### Required Permissions
-
-In practice, read-level secret-bundle access is typically sufficient for value retrieval.
-
-Example statements:
-
-```text
-Allow group SecretAdmins to manage secret-bundles in compartment AppCompartment
-Allow group SecretAdmins to {SECRET_BUNDLE_READ} in compartment AppCompartment
-```
-
-##### Module Runs
-
-```bash
-# Enumerate vault/secrets metadata
-modules run enum_vault --save
-
-# Download secret bundle values
-modules run enum_vault --secrets --download --save
-```
-
-Download layout:
-
-```text
-<output_root>/<workspace>/downloads/vault/<vault_id>/secrets/<secret_bundle_id>_values.txt
-```
-
-##### Example Output Pattern
-
-```text
-[*] Dumped 3 secret values to disk (see File_path column for exact files).
-Resource Type: Secret Bundle Values
-Columns: Secret_id | Secret_name | Version_number | File_path | Mode | Vault_id
-```
-
-##### Manual OCI Validation (Optional)
-
-```bash
-# List vaults
-oci kms management vault list --compartment-id <tenancy_ocid> --all
-
-# List secrets in a vault
-oci vault secret list --compartment-id <scope_ocid> --vault-id <vault_ocid> --all
-
-# List secret versions
-oci vault secret-version list --secret-id <secret_ocid> --all
-
-# Retrieve latest bundle content
-oci secrets secret-bundle get --secret-id <secret_ocid>
-
-# Retrieve specific version
-oci secrets secret-bundle get --secret-id <secret_ocid> --version-number 1
-```
 
 ### API Gateway Downloads
 
@@ -255,6 +173,109 @@ Typical path:
 Common flags:
 - `--templates --download`
 
+### Functions Config Downloads
+
+Module: `enum_functions`
+
+What gets downloaded:
+- Function environment variable config (developer-supplied key/value pairs).
+
+Typical path:
+
+```text
+.../downloads/functions/<compartment>/<function_id>_config.json
+```
+
+Common flags:
+- `--functions --download`
+
+### Container Instances Config Downloads
+
+Module: `enum_container_instances`
+
+What gets downloaded:
+- Container environment variables, command overrides, and arguments for each container in the instance.
+
+Typical path:
+
+```text
+.../downloads/container-instances/<compartment>/<container_instance_id>/<container_id>_env.json
+```
+
+Common flags:
+- `--instances --download`
+
+### DevOps Pipeline Config Downloads
+
+Module: `enum_devops`
+
+What gets downloaded:
+- Build pipeline stage parameters and pipeline-level parameter defaults.
+- Deploy pipeline stage parameters and deployment-level parameter defaults.
+
+Typical path:
+
+```text
+.../downloads/devops/<compartment>/build-pipelines/<pipeline_id>_params.json
+.../downloads/devops/<compartment>/deploy-pipelines/<pipeline_id>_params.json
+```
+
+Common flags:
+- `--build-pipelines --download`
+- `--deploy-pipelines --download`
+
+### Certificate Bundle Downloads
+
+Module: `enum_certificates`
+
+What gets downloaded:
+- Certificate PEM bundles (certificate chain plus exportable private key material where the certificate association allows it).
+
+Typical path:
+
+```text
+.../downloads/certificates/<compartment>/<certificate_id>_bundle.pem
+```
+
+Common flags:
+- `--certificates --download`
+
+### DataFlow Script Downloads
+
+Module: `enum_dataflow`
+
+What gets downloaded:
+- Data Flow application driver scripts (Python/Spark) and any associated archive files registered with the application.
+
+Typical path:
+
+```text
+.../downloads/dataflow/<compartment>/<application_id>/driver_script.<ext>
+.../downloads/dataflow/<compartment>/<application_id>/archive.<ext>
+```
+
+Common flags:
+- `--applications --download`
+
+### Data Science Artifact Downloads
+
+Module: `enum_datascience`
+
+What gets downloaded:
+- Model artifact bundles (serialized model files, metadata).
+- Job artifact bundles (scripts, configs submitted with the job).
+
+Typical paths:
+
+```text
+.../downloads/datascience/<compartment>/models/<model_id>/model_artifact.<ext>
+.../downloads/datascience/<compartment>/jobs/<job_id>/job_artifact.<ext>
+```
+
+Common flags:
+- `--models --download`
+- `--jobs --download`
+
 ## enum_all Download Tokens
 
 Common token mapping in `enum_all`:
@@ -267,42 +288,56 @@ Common token mapping in `enum_all`:
 | `vault_secrets` | `enum_vault` | Secret bundle plaintext values |
 | `compute` | `enum_core_compute` | Instance metadata and instance-agent artifacts |
 | `orm_templates` | `enum_resourcemanager` | Template tf config/logo files |
+| `function_config` | `enum_functions` | Function env-var config (developer-supplied metadata) |
+| `container_env` | `enum_container_instances` | Container env vars / command / arguments (metadata) |
+| `devops_pipeline_config` | `enum_devops` | Build/deploy pipeline parameters (metadata) |
+| `certificate_bundles` | `enum_certificates` | Certificate PEM bundles (chain + exportable private material) |
+| `dataflow_scripts` | `enum_dataflow` | Data Flow Spark/PySpark driver scripts + archives |
+| `datascience_artifacts` | `enum_datascience` | Data Science model + job artifact bundles |
 
 Current implementation note:
 - Some routed tokens are present for selector parity (`orm_variables`, `orm_jobs`, `iot_models`, `iot_instances`), but do not currently emit file artifacts in their module implementations.
+
+**Umbrella categories.** `--download`/`--not-downloads` also accept the category keywords `metadata` and
+`content` directly (composable with individual tokens, e.g. `--download metadata vault_secrets`):
+- `metadata` (light): `compute`, `api_content`, `api_specs`, `orm_jobs`, `function_config`, `container_env`,
+  `devops_pipeline_config`.
+- `content` (heavy -- object/secret/artifact payloads): `buckets`, `objects`, `blobs`, `object_storage`,
+  `vault_secrets`, `artifacts`, `sdks`, `orm_variables`, `orm_templates`, `iot_models`, `iot_instances`,
+  `certificate_bundles`, `dataflow_scripts`, `datascience_artifacts`.
 
 ## Quick Command Recipes
 
 Download everything in scope:
 
 ```bash
-modules run enum_all --download --comp --save
+modules run enum_all --download --comp
 ```
 
 Download only Object Storage + Vault + API content/spec:
 
 ```bash
-modules run enum_all --download buckets,vault_secrets,api_content,api_specs --comp --save
+modules run enum_all --download buckets,vault_secrets,api_content,api_specs --comp
 ```
 
 Download all except Object Storage payloads:
 
 ```bash
-modules run enum_all --download --not-downloads object_storage --comp --save
+modules run enum_all --download --not-downloads object_storage --comp
 ```
 
 Use exclusion-only mode (all except selected token groups):
 
 ```bash
-modules run enum_all --not-downloads object_storage,api_specs --comp --save
+modules run enum_all --not-downloads object_storage,api_specs --comp
 ```
 
 Run a focused module download:
 
 ```bash
-modules run enum_vault --secrets --download --save
-modules run enum_objectstorage --objects --download --save
-modules run enum_apigateway --apis --sdks --download --save
+modules run enum_vault --secrets --download
+modules run enum_objectstorage --objects --download
+modules run enum_apigateway --apis --sdks --download
 ```
 
 ## Troubleshooting

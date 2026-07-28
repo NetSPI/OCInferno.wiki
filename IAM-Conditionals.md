@@ -28,6 +28,7 @@ If you are not debugging policy-conditional behavior, prefer [OpenGraph - Node/E
 - [`request.permission`](#conditional-request-permission)
 - [`request.principal.compartment.tag`](#conditional-request-principal-compartment-tag)
 - [`request.principal.group.tag`](#conditional-request-principal-group-tag)
+- [`request.principal.type`](#conditional-request-principal-type)
 - [`request.region`](#conditional-request-region)
 - [`request.user.id`](#conditional-request-user-id)
 - [`request.user.mfaTotpVerified`](#conditional-request-user-mfatotpverified)
@@ -174,6 +175,54 @@ Typical graph effect (simplified):
 - Impact: This narrows who is allowed to start the policy path.
 - Graph Change: Before: broad start nodes like `OCIUser/OCIGroup/OCIDynamicGroup -> OCITarget` can all qualify. After: only condition-matching principals remain as start nodes; target node types usually stay the same.
 - Example Policy: `Allow any-user to manage instances in compartment HR where request.principal.group.tag.Operations.Project = 'Prod'`
+
+
+<a id="conditional-request-principal-type"></a>
+### `request.principal.type`
+- Impact: This narrows `any-user`/`any-group` grants to a specific resource-principal type -- "only THIS kind of managed identity, not users/instances/functions in general." On a named group/dynamic-group subject the condition is either trivially true or a policy-authoring mistake, so it's only evaluated against `any-user`/`any-group`.
+- Graph Change: Before: `any-user/any-group -> OCITarget` fans out to every currently-known any-user member (users, instances, functions, ...). After, one of two things happens depending on the value: **resolvable types** (already enumerated locally) collapse the start side down to the *actual matching resources* -- `resourceschedule` -> `OCIResourceSchedule`, `apigateway` -> `OCIAPIGateway`, `mysqldbsystem` -> `OCIMySqlDbSystem`, `iotdomain` -> `OCIIoTDomain`, `dataflowrun` -> `OCIDataFlowRun`, `cluster` -> `OCIKubernetesCluster`. **Known-but-unresolvable types** (real OCI values with no local table to point at yet -- `workload` for OKE Workload Identity pods, `disworkspace`/`disapplication`, `bigdataservice`, `datasciencemodeldeployment`) drop the edge entirely rather than leave it attached to the wrong principal (a user/instance/function is definitely NOT this type, so keeping the edge would be a false positive).
+- Example Policy: `Allow any-user to manage private-ips in tenancy where all {request.principal.type='cluster', request.principal.id='ocid1.cluster.oc1..aaaaexamplecluster'}`
+
+**OKE has three distinct principal types here, and they behave very differently:**
+
+| Value | What it is | Retrievable by a pentester? |
+| --- | --- | --- |
+| `instance` | OKE worker nodes -- plain Compute Instance Principal, same as any VM | Yes -- standard instance-principal IMDS technique, nothing OKE-specific |
+| `workload` | OKE Workload Identity (a specific pod, via its K8s ServiceAccount) | Yes -- see [OKE Workload Identity](Authentication-Reference#oke-workload-identity-another-resource-principal-source) for the full retrieval recipe |
+| `cluster` | The OKE control plane's own identity (used for e.g. auto-provisioning load balancers/NSGs on your behalf -- see [Configuring Load Balancers](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengconfiguringloadbalancersnetworkloadbalancers-subtopic.htm)) | **No** -- see below |
+
+**Why `cluster` can't be retrieved the way `workload` can.** This was live-tested against
+a real Enhanced OKE cluster: node IMDS (`/opc/v2/identity`) only ever issues a plain
+`instance`-type cert, `kube-system` has no OCI-token-shaped secret/configmap/env var on
+any of the managed add-ons (`csi-oci-node`, `kube-flannel`, `kube-proxy`,
+`oke-node-problem-detector`, `proxymux-client`/`-server`), and the OCI SDK's entire
+`oci.auth.signers` catalog has no "cluster" signer at all -- contrast with `workload`,
+which has a dedicated, working `OkeWorkloadIdentityResourcePrincipalSigner`. The credential
+backing `cluster` appears to be minted and consumed entirely inside Oracle's own managed
+OKE backend, never touching customer-visible compute.
+
+**So how do you actually leverage a `cluster`-scoped grant, if you can't hold the
+credential?** Not by impersonation -- by *confused deputy*. OCI's own documented
+`cluster`-scoped policies are exclusively networking operations (`public-ips`,
+`private-ips`, `floating-ips`, `ipv6s`, `network-security-groups`, `vcns`,
+`virtual-network-family`, `security-attribute-namespace`) -- because the only thing that
+actually authenticates as `cluster` today is OKE's own built-in reconciler that watches
+the Kubernetes API for `Service` objects of `type: LoadBalancer` (plus their
+`service.beta.kubernetes.io/oci-load-balancer-*` /
+`oci-network-load-balancer.oraclecloud.com/*` annotations) and provisions/updates the
+corresponding OCI load balancer, NSGs, and IPs on your behalf. If you have Kubernetes
+RBAC sufficient to create or patch `Service` objects in that cluster -- a far lower bar
+than any OCI IAM permission of your own -- you can influence *what* the trusted `cluster`
+identity does (which subnet it uses, whether it's public, which backends/health checks it
+wires up, which NSG it attaches), without ever touching the credential itself. A
+hypothetical `cluster`-scoped grant on something outside that networking family (object
+storage, database, etc.) has no known trigger -- OKE's control plane has no built-in
+feature that would exercise it on your behalf, so it would sit in the graph as a
+technically-real edge with no confirmed path to actually use it. This is not yet modeled
+as a dedicated priv-esc rule in [Default Priv Escalation Mode](Default-Priv-Escalation-Mode)
+(today it's just the generic `any-user -> OCIKubernetesCluster -> permission` edge from
+this conditional) -- confirming the LoadBalancer-trigger path end-to-end on a live cluster
+would be the next step before formalizing it as one.
 
 
 <a id="conditional-request-region"></a>
@@ -586,7 +635,12 @@ Typical graph effect (simplified):
 - Service-specific OCI conditional support still matters. Unsupported or unresolvable clauses can be marked unresolved.
 - Use:
   - `--cond-eval` to enable conditional evaluation
-  - `--drop-no-cond-perms` to drop conditionals that resolve to no effective permissions
+  - `--drop-no-cond-perms [MODES]` to drop conditionals that resolve to no effective permissions.
+    Takes comma-separated mode tokens (blank/bare flag defaults to `all`):
+    - `time` — drop only time-based conditionals with no effective permissions.
+    - `general` — drop non-time conditionals with no effective permissions (also gates dropping
+      conditionals that evaluate to an impossible/always-false condition).
+    - `all` — both of the above.
 - Compare exports with and without condition evaluation to understand net graph deltas for your tenancy.
 - Example policy syntax above was aligned to OCI policy references for the matching services and conditional families, including:
   - [Policy Reference (General Variables)](https://docs.oracle.com/en-us/iaas/Content/Identity/Reference/policyreference.htm)

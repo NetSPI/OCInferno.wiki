@@ -13,14 +13,18 @@ This directory is the canonical documentation set for OCInferno.
 
 - `Home.md`
 - `Getting-Started.md`
-- `Auth-Reference.md`
+- `Authentication-Reference.md`
 - `Workspace-Instructions.md`
-- `CLI-Module-Reference.md`
-- `Data-View-Export.md`
-- `Config-Checks-Reference.md`
+- `Orchestration-Module-Reference.md`
 - `Downloads-to-Disk.md`
+- `Data-View-Export.md`
+- `Operator-Runbook.md`
+- `Troubleshooting-and-FAQ.md`
+- `Module-Development-Guide.md`
+- `Config-Checks-Reference.md`
 - `Default-Priv-Escalation-Mode.md`
 - `OpenGraph-Node-Edge-Tables.md`
+- `OpenGraph-Add-Your-Own-Edges.md`
 - `IAM-Conditionals.md`
 - `OpenGraph-Inheritance-IncludeAll.md`
 - `_Sidebar.md`

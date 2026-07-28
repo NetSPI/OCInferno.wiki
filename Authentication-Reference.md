@@ -43,6 +43,9 @@ This page is the canonical auth reference for OCInferno. It covers what each aut
   - [Resource Principal Field Mapping](#resource-principal-field-mapping)
   - [Resource Principal Retrieve Credentials](#resource-principal-retrieve-credentials)
   - [Resource Principal UI Walkthrough](#resource-principal-ui-walkthrough)
+- [Special Cases](#special-cases)
+  - [Instance Principal Delegation Token (Cloud Shell / OBO)](#instance-principal-delegation-token-cloud-shell--obo)
+  - [OKE Workload Identity (another Resource Principal source)](#oke-workload-identity-another-resource-principal-source)
 - [Auth Operational Notes](#auth-operational-notes)
 - [Common Auth Errors](#common-auth-errors)
 - [Source References](#source-references)
@@ -53,9 +56,10 @@ This page is the canonical auth reference for OCInferno. It covers what each aut
 | --- | --- | --- | --- | --- |
 | Config Profile | Yes (`profile`) | `~/.oci/config` profile entries (for example `DEFAULT`, `MYPROFILE`) | Depends on backing profile type (API key static or session token refresh) | Fastest way to reuse existing OCI CLI/SDK auth setup |
 | API Key | Yes (`profile`, `api-key`) | `~/.oci/config` + private key PEM, or direct CLI flags | Long-lived unless manually rotated | Human/operator auth and automation |
-| Session Token | Yes (`profile`, `session-token`) | `~/.oci/config` + `security_token_file`, or direct CLI flags | Short-lived, refreshed | Human/browser-backed temporary auth |
+| Session Token | Yes (`profile`, `session-token`) | `~/.oci/config` + `security_token_file`, or direct CLI flags | Auto-refreshed by OCInferno when within 10 min of expiry; signed POST to auth service, no CLI needed | Human/browser-backed temporary auth |
 | Instance Principal | Yes (`instance-principal`) | IMDS or local cert/key reference file | Automatically refreshed STS token | Running as an OCI compute instance principal |
-| Resource Principal | Yes (`resource-principal`) | Explicit CLI values and/or reference-file RPST + private key | Token rotation handled by runtime source and reload | OCI Functions/managed workload identity |
+| Delegation Token / OBO — Instance Principal | Yes (`instance-principal --delegation-token[-file]`) | Cloud Shell `/etc/oci/delegation_token` (+ instance-principal cert material) | Token source re-read each load; instance STS auto-refreshed | Acting on behalf of the Console user from Cloud Shell / off-box |
+| Resource Principal | Yes (`resource-principal`) | Explicit CLI values and/or reference-file RPST + private key | Token rotation handled by runtime source and reload | OCI Functions / managed workload identity (Data Science, Data Flow, OKE WI, etc.) |
 
 ## OCInferno Startup Commands
 
@@ -89,7 +93,8 @@ session-token <credential_name> \
 instance-principal <credential_name> \
   (--reference-file <reference_file> | --on-host) \
   [--region <oci_region>] [--imdsv1|--imdsv2] \
-  [--proxy <host:port|url>] [--debug-http]
+  [--proxy <host:port|url>] [--debug-http] \
+  [--delegation-token <obo_or_path> | --delegation-token-file <path>]
 ```
 - `resource-principal`
 ```text
@@ -99,7 +104,8 @@ resource-principal <credential_name> \
   [--private-key <pem_or_path>] [--private-key-file <path>] \
   [--region <oci_region>] [--tenancy-id <tenancy_ocid>] \
   [--passphrase <passphrase>] [--passphrase-file <path>] \
-  [--proxy <host:port|url>] [--debug-http]
+  [--proxy <host:port|url>] [--debug-http] \
+  [--delegation-token <obo_or_path> | --delegation-token-file <path>]
 ```
 
 Quick startup examples:
@@ -116,6 +122,7 @@ After startup:
 
 - `creds` / `creds me` / `creds me-full`
 - `creds list` / `creds list-full`
+- `creds db-row [<credname>]`
 - `creds swap [<credname>]`
 
 Input handling note:
@@ -330,7 +337,26 @@ Notes:
 
 ### Session Token Refresh
 
-Refresh near expiry:
+OCInferno refreshes session tokens **automatically** — no manual `oci session refresh` needed while the tool is running.
+
+**How it works:**
+
+Before every module dispatch, OCInferno checks the JWT `exp` claim of the active session token. If the token is within **10 minutes** of expiry it performs a signed `POST` directly to the OCI auth service's refresh endpoint:
+
+```
+POST https://auth.<region>.oraclecloud.com/v1/authentication/refresh
+{"currentToken": "<current_jwt>"}
+```
+
+The request is signed with the profile's own private key (same mechanism `oci session refresh` uses internally — no CLI process or shell-out involved). On success the new token is written back to the DB and optionally mirrored to the on-disk `security_token_file` if one was configured. The in-memory signer is rebuilt immediately so the next API call uses the fresh token.
+
+**Rate limiting:** refresh is attempted at most once per minute per running session to avoid hammering the endpoint during bursts of module calls.
+
+**When auto-refresh fails:**
+- `401` from the refresh endpoint means the token has expired past its refresh window — re-authenticate with `oci session authenticate` and re-add the credential.
+- Missing `key_content` or `region` in stored credentials (can happen with partially configured profiles) — OCInferno prints a warning and skips the refresh.
+
+**Manual refresh (outside OCInferno):**
 
 ```bash
 oci session refresh --profile MYPROFILE
@@ -354,18 +380,18 @@ Reference:
 
 Instance principal auth lets code call OCI APIs as a compute instance identity. Effective permissions come from dynamic-group membership and IAM policy grants for that dynamic group. Note all other resources fall under resource principal auth, instance principal is just a unique workflow SPECIFICALLY for compute instance resources.
 
-**Note**: We currently just support commerical OCI accounts, but gov support is trivial and will be added in V1.0 release.
+**Note**: We currently support commercial OCI accounts only; government region support is planned for a future release.
 
 ### Instance Principal Setup
 
 Use one of two modes:
 
-1. On-host mode (`--on-host`): run on OCI compute and it will try to curl all the relevant IMDS endponits and auto-setup your auth profile.
+1. On-host mode (`--on-host`): run on OCI compute and it will query all relevant IMDS endpoints and auto-configure the auth profile.
 2. Reference-file mode (`--reference-file`): Run on one's local filesystem using the cert/key/intermediate material from the compute instance (gathered via SSRF, command execution, SSH access, etc.).
 
 ### Instance Principal Retrieve Credentials
 
-The following shows how to retrieve metadata and identity material endpoints (cert, key, intermediate files) from the compute system istelf. Note IMDSv2 requires the "Authorization" hardcoded header while V1 does not. To then use the cert/intermediate/key PEM files locally you just copy stdout to your local system:
+The following shows how to retrieve metadata and identity material endpoints (cert, key, intermediate files) from the compute instance itself. Note that IMDSv2 requires the hardcoded `"Authorization: Bearer Oracle"` header while v1 does not. To use the cert/intermediate/key PEM files locally, copy the stdout output to your local machine:
 
 ```bash
 # Metadata
@@ -373,10 +399,10 @@ curl -s -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/instance
 curl -s -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/instance/regionInfo/
 curl -s -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/instance/tenantId
 
-# Idenetity Material
-curl -sSL http://169.254.169.254/opc/v2/identity/cert.pem -o cert.pem
-curl -sSL http://169.254.169.254/opc/v2/identity/intermediate.pem -o intermediate.pem
-curl -sSL http://169.254.169.254/opc/v2/identity/key.pem -o key.pem
+# Identity Material (IMDSv2 — Authorization header required)
+curl -sSL -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/identity/cert.pem -o cert.pem
+curl -sSL -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/identity/intermediate.pem -o intermediate.pem
+curl -sSL -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/identity/key.pem -o key.pem
 ```
 
 ### Instance Principal Reference File Mode Schema
@@ -458,16 +484,14 @@ instance-principal myip-ref --reference-file ./auth/instance_principal.env --pro
 | `tenancy_id` | Required unless auto-detected via IMDS | Reference file or IMDS |
 
 
-### Instance Principal Federation Flow (in case your curious)
+### Instance Principal Federation Flow (in case you're curious)
 
 1. Signer reads leaf cert/key/intermediate material.
 2. Signer sends signed request to `https://auth.<region>.oraclecloud.com/v1/x509` (Note Gov support is on the Roadmap for v1.0)
 3. OCI returns short-lived federation token in tool.
 4. Subsequent module requests use that token-backed signing context.
 
-**Note**: You can use the --proxy flag as shown in an example command to see the exchange of certificates for a JWT used in future module requests. This is one of the few APIs that would not be covered by the workspace proxy configuration.
-
-**IMPORTANT (PROXY ENV BEHAVIOR): During instance-principal federation setup, OCInferno temporarily sets `HTTP_PROXY`, `HTTPS_PROXY`, `http_proxy`, and `https_proxy` in the process environment while initializing signer traffic, then restores previous values immediately after setup completes.**
+**Note**: You can use the `--proxy` flag as shown in the example command above to observe the certificate exchange for the JWT used in future module requests. This is one of the few APIs not covered by the workspace proxy configuration. During instance-principal federation setup, OCInferno temporarily sets `HTTP_PROXY`, `HTTPS_PROXY`, `http_proxy`, and `https_proxy` in the process environment while initializing signer traffic, then restores the previous values immediately after setup completes.
 
 ### Instance Principal UI Walkthrough
 
@@ -517,8 +541,7 @@ Inline JSON example:
 {
   "rpst_content": "<JWT_TOKEN_VALUE>",
   "private_pem_content": "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----",
-  "region": "us-phoenix-1",
-  "version": "2.2"
+  "region": "us-phoenix-1"
 }
 ```
 
@@ -565,9 +588,7 @@ resource-principal myrp-mixed \
 | RPST | Yes | `--token` / `--token-file` or reference-file token keys |
 | Private key | Yes | `--private-key` / `--private-key-file` or reference-file key keys |
 | Region | Recommended | `--region` or reference-file `region` |
-| Version | Optional context | `--version` or reference-file `version` |
-
-Note: OCInferno does not auto-load resource-principal credential material from OS environment variables during credential add/load.
+| Tenancy ID | Optional | `--tenancy-id` or reference-file `tenancy_id`; auto-extracted from RPST if omitted |
 
 ### Resource Principal Retrieve Credentials
 
@@ -585,7 +606,6 @@ Example resource-principal flow (adapted from OCISigner wiki):
 3. Observe the token and key values from the env variables
 ```bash
 (base) bash-4.4$ env | grep Resource -i
-OCI_RESOURCE_PRINCIPAL_VERSION=2.2
 OCI_RESOURCE_PRINCIPAL_PRIVATE_PEM=/etc/ssl/rp_key.pem
 OCI_RESOURCE_PRINCIPAL_RPT_PATH=/20190101/notebookSessions/{id}/actions/getResourcePrincipalToken
 OCI_RESOURCE_PRINCIPAL_RPST=/etc/ssl/security.token
@@ -594,12 +614,11 @@ OCI_RESOURCE_PRINCIPAL_RPT_ID=ocid1.datasciencenotebooksession.oc1.phx.amaaa[RED
 OCI_RESOURCE_PRINCIPAL_RPT_ENDPOINT=https://datascience.us-phoenix-1.oci.oraclecloud.com
 
 (base) bash-4.4$ cat /etc/ssl/security.token
-eyJraWQ[REDACTED]ro_KZIRoarqUOtADMaNw
+eyJraWQ...[RPST_JWT_CONTENT]...
 
 (base) bash-4.4$ cat /etc/ssl/rp_key.pem
 -----BEGIN RSA PRIVATE KEY-----
-MIIEoQIBAAKCAQEAxFfjALziuL+KvRq33YI0p1tteYkj+BjlQzp1Kdd+dv9nE4Lv
-[REDACTED]
+[PRIVATE_KEY_CONTENT]
 -----END RSA PRIVATE KEY-----
 ```
 
@@ -607,10 +626,188 @@ MIIEoQIBAAKCAQEAxFfjALziuL+KvRq33YI0p1tteYkj+BjlQzp1Kdd+dv9nE4Lv
 Reference:
 - https://github.com/NetSPI/OCISigner/wiki/Auth-Resource-Principal
 
+
+## Special Cases
+
+This section covers two distinct patterns that don't fit cleanly under a single auth mode:
+
+- **Instance Principal Delegation Token (OBO)** — an optional add-on that layers a Console user's permissions on top of an instance-principal signer. Cloud Shell is the primary use case; Oracle automatically drops an OBO token at `/etc/oci/delegation_token` that elevates the session to the full Console user's permissions.
+- **OKE Workload Identity** — a different way to *acquire* the RPST that `resource-principal` already consumes. Not a delegation token: no `opc-obo-token` header, no user impersonation — just a Kubernetes ServiceAccount JWT exchanged for an OCI RPST via the in-cluster proxymux endpoint.
+
+### Instance Principal Delegation Token (Cloud Shell / OBO)
+
+#### Delegation Overview
+
+A delegation token (a.k.a. an on-behalf-of / **OBO** token) is an OPTIONAL add-on to instance-principal auth — it does not replace the signer, it rides on top of it. The instance-principal signer still produces the actual request **signature**; the delegation token is attached as a signed `opc-obo-token` header on every outbound API request. That header tells OCI: *"this principal is acting on behalf of the user named in the token."* The model is two layers: **instance-principal signing = who is calling**, **delegation token = who they are acting as**.
+
+#### Cloud Shell
+
+Cloud Shell is the primary scenario where delegation tokens are encountered in the wild. Oracle automatically mints an OBO token inside Cloud Shell and makes it available at `/etc/oci/delegation_token` (also exported as `OCI_DELEGATION_TOKEN_FILE`, alongside `OCI_CLI_AUTH=instance_obo_user`). It is short-lived (~1h) and rotated in place. OCInferno stores the token **source** (the file path) rather than the token content and re-reads it on every credential load, so rotation is handled automatically with no intervention required.
+
+To retrieve the token from inside Cloud Shell:
+
+```bash
+cat "${OCI_DELEGATION_TOKEN_FILE:-/etc/oci/delegation_token}"
+```
+
+#### Delegation Setup
+
+Add `--delegation-token` (or `--delegation-token-file`) to a normal `instance-principal` command. Two modes are supported:
+
+- `--on-host`: the SDK bootstraps the instance principal automatically from the environment and OCInferno attaches the token. Use this when running in the same environment where the delegation token is available (e.g. directly inside Cloud Shell).
+- `--reference-file` (off-box): reconstruct the instance-principal signer from harvested cert material and attach the token, so you can operate with the delegated user's permissions from your own machine.
+
+For off-box use, harvest the instance-principal cert material in addition to the delegation token:
+
+```bash
+curl -sSL http://169.254.169.254/opc/v2/identity/cert.pem         -o cert.pem
+curl -sSL http://169.254.169.254/opc/v2/identity/intermediate.pem -o intermediate.pem
+curl -sSL http://169.254.169.254/opc/v2/identity/key.pem          -o key.pem
+```
+
+#### Delegation Tool Input Examples
+
+Cloud Shell / on-host (simplest, no cert harvesting needed):
+
+```text
+instance-principal mydeleg --on-host --region us-phoenix-1 --delegation-token-file /etc/oci/delegation_token
+```
+
+Off-box (reference-file cert material + the delegation token, from your own machine):
+
+```text
+instance-principal mydeleg-ref --reference-file ./auth/instance_principal.json --delegation-token-file ./auth/delegation_token
+```
+
+Inline token value instead of a file:
+
+```text
+instance-principal mydeleg --on-host --region us-phoenix-1 --delegation-token <PASTE_OBO_TOKEN>
+```
+
+#### Delegation Field Mapping
+
+| Field | Required | Source |
+| --- | --- | --- |
+| `--delegation-token-file` | One of token-file / token | Path to the OBO token file; re-read each load so rotation is handled automatically |
+| `--delegation-token` | One of token-file / token | The OBO token value directly (or a path to it) |
+| instance-principal fields | Yes | Same as *Instance Principal* above (`--on-host` or `--reference-file` + region/tenancy) |
+
+Notes:
+- Without a delegation flag, the identical command is a plain instance principal.
+- Effective permissions = the delegated Console user's, evaluated in **their** tenancy (the token's `tenant` claim).
+- The underlying instance-principal federation must succeed for the OBO header to be honored.
+
+### OKE Workload Identity (another Resource Principal source)
+
+> **Note:** For a bash-only extraction flow (no OCI SDK required), see [`scripts/oke_wi_extract.sh`](https://github.com/NetSPI/ocinferno/blob/main/scripts/oke_wi_extract.sh) and the [Exploit Module Reference → Manual Extraction Reference](Exploit-Module-Reference#oke-workload-identity-1).
+
+This is not a separate OCInferno auth mode -- it is a second way to *acquire* the RPST +
+private key that the `resource-principal` credential type above already consumes. OKE
+Workload Identity (Enhanced clusters only) is OCI's equivalent of AWS IRSA / GCP Workload
+Identity: a pod's normal Kubernetes ServiceAccount token gets exchanged for an OCI
+resource-principal session token, scoped to `request.principal.type='workload'` (see
+[`request.principal.type`](IAM-Conditionals#conditional-request-principal-type)).
+
+Unlike the Data Science notebook case above, there is no static token file waiting on
+disk -- the exchange is performed live, and it needs nothing special: a plain pod with
+`serviceAccountName: <sa>` and `automountServiceAccountToken: true` (the default) already
+has everything required, no annotation or opt-in needed on the pod itself.
+
+**How it works under the hood:**
+1. Kubelet auto-mounts a standard, cluster-signed ServiceAccount JWT at
+   `/var/run/secrets/kubernetes.io/serviceaccount/token` -- this is a generic Kubernetes
+   feature, not OCI-specific, and it exists on essentially every pod by default.
+2. The OCI SDK's `oci.auth.signers.get_oke_workload_identity_resource_principal_signer()`
+   generates a fresh, in-memory-only RSA keypair, then `POST`s to an **in-cluster**
+   endpoint reachable at the cluster's internal Kubernetes service IP on port `12250`
+   (the `proxymux` component, also visible in `kube-system` and as the
+   `KUBERNETES_SERVICE_PORT_PROXYMUX` env var on every pod):
+   `https://<k8s-service-ip>:12250/resourcePrincipalSessionTokens`, with
+   `Authorization: Bearer <service-account-jwt>` and body `{"podKey": "<PEM public key>"}`.
+3. `proxymux` validates the JWT and returns a signed RPST (issued by
+   `authService.oracle.com`) whose claims embed the calling pod's namespace, service
+   account, and cluster OCID (`var_namespace`, `var_service_account`, `var_cluster_id` --
+   these map 1:1 onto the `request.principal.*` conditionals a policy checks), plus the
+   caller's freshly-generated public key. The matching private key never leaves the pod's
+   memory and is never written to disk -- the RPST alone cannot sign requests without it.
+4. Nothing is cached to disk; the signer keeps the token/key pair in memory for its
+   process lifetime and refreshes it as it nears expiry.
+
+**Retrieving it and feeding it back into OCInferno.** From inside a pod with code
+execution (webshell, RCE, `kubectl exec`, or any other way to run code in that pod's
+context), install the OCI SDK and run the exchange yourself, then export the two values
+`resource-principal` needs. If the OCI SDK is not available, use the bash-only script
+[`scripts/oke_wi_extract.sh`](https://github.com/NetSPI/ocinferno/blob/main/scripts/oke_wi_extract.sh)
+(see also [Exploit Module Reference → Manual Extraction Reference](Exploit-Module-Reference#background-manual-extraction-reference)).
+
+```python
+import oci
+from cryptography.hazmat.primitives import serialization
+
+signer = oci.auth.signers.get_oke_workload_identity_resource_principal_signer()
+
+rpst = signer.rpst
+private_pem = signer.session_key_supplier.private_key.private_bytes(
+    encoding=serialization.Encoding.PEM,
+    format=serialization.PrivateFormat.PKCS8,
+    encryption_algorithm=serialization.NoEncryption(),
+).decode()
+
+print("RPST:", rpst)
+print("PRIVATE_PEM:\n", private_pem)
+```
+
+Then load it the same way as any other resource-principal credential -- this is not a
+new auth mode, it is the exact same `resource-principal` type covered above.
+`add_resource_profile_token` builds an `oci.auth.signers.SecurityTokenSigner` straight
+from whatever RPST + PEM text you give it (`load_pem_private_key(...)` then
+`SecurityTokenSigner(token, private_key_obj)`) -- it has no idea, and does not care,
+whether the token came from a Data Science notebook or an OKE pod:
+
+```text
+resource-principal oke-wi-pod \
+  --token <rpst_value> \
+  --private-key <private_pem_value> \
+  --region us-phoenix-1
+```
+
+This is a startup-time command (the credential-add flow when you launch `ocinferno` and
+create/select a workspace) -- the runtime `creds` REPL command only exposes
+`me`/`list`/`db-row`/`swap` for already-loaded credentials, not adding a new one, so you
+add the workload identity credential the same way you'd add any other, then `swap` to it.
+
+Three things worth calling out:
+
+- **No auto-refresh once loaded.** Unlike a live pod (which can re-run the exchange any
+  time), OCInferno just stores the RPST/PEM text you gave it and rebuilds the same signer
+  on reload -- there is no refresh callback for `resource-principal` the way there is for
+  instance-principal or session-token. The RPST we minted live had roughly a 12-hour TTL
+  (`exp` - `iat` in the JWT claims); once it expires, calls start failing and you need to
+  re-run the exchange from inside a pod and re-add the credential with a fresh token.
+- **This only proves out whatever the matched policy actually grants** -- the RPST is
+  scoped to the exact `(namespace, service_account, cluster_id)` triple it was minted
+  for, so it is only useful if some policy in the tenancy actually grants
+  `request.principal.type='workload'` to that combination (or a broader `any {}` match
+  on a subset of those fields).
+- **It is bound to the pod's process, not portable as a static secret** -- because the
+  private key is ephemeral and in-memory-only, you cannot grab a previously-minted
+  RPST from disk or logs the way you can the Data Science `/etc/ssl/security.token`
+  file above. What IS durably retrievable is the ServiceAccount JWT itself (a plain file
+  read); turning that into a usable OCI credential still requires reaching the
+  in-cluster `proxymux` endpoint, either by running the exchange from inside the cluster
+  network (any pod, or a pivot such as `kubectl port-forward`/`--proxy`) or by running it
+  directly inside the compromised pod as shown above.
+
+
 ## Auth Operational Notes
 
 - Startup supports `ocinferno --auth-proxy <host:port|url>` (or `python -m ocinferno --auth-proxy <host:port|url>`) for credential auth exchanges during startup add/load.
-- Legacy/internal startup path `python -m cli.main` is deprecated.
+- `--silent` starts OCInferno without printing the initial help banner.
+- `--workspace <name> --cred <credname>` (aliases: `--credname`) drive a non-interactive
+  startup: load the named credential in the named workspace directly, skipping the
+  workspace/credential picker menus. Combine with `--module <module_name>` to run one
+  module non-interactively and exit (see [Orchestration Module Reference](Orchestration-Module-Reference)).
 
 ## Common Auth Errors
 
