@@ -248,33 +248,40 @@ modules run process_oracle_cloud_hound_data --expand-inherited --infer-domain
 | --- | --- |
 | `--custom-nodes-url` | BloodHound custom-nodes API endpoint (default `http://127.0.0.1:8080/api/v2/custom-nodes`, or `OCINFERNO_CUSTOM_NODES_URL`). |
 | `--custom-nodes-token` | Bearer JWT for the API (or `OCINFERNO_CUSTOM_NODES_TOKEN`). |
-| `--auth-mode` | `bearer` (JWT, default) or `signature` (API key HMAC). |
+| `--auth-mode` | `bearer` (JWT, default) or `signature` (API key HMAC). When `--custom-nodes-token-id` and `--custom-nodes-token-key` are supplied without a bearer token, `signature` is inferred automatically — `--auth-mode signature` is optional in that case. |
 | `--custom-nodes-token-id` | BloodHound API token ID for signature auth (or `OCINFERNO_CUSTOM_NODES_TOKEN_ID`). |
 | `--custom-nodes-token-key` | BloodHound API token key/secret for signature auth (or `OCINFERNO_CUSTOM_NODES_TOKEN_KEY`). |
 | `--prompt-token` | Prompt for bearer token or signature id+key if not supplied via flag/env. |
 | `--insecure` | Disable TLS verification (local self-signed BloodHound only). |
+| `--reset` | Delete all currently-registered custom node kinds first, then re-push everything. Use this if a previous push left stale entries causing 409 conflicts. |
+| `--clear` | Delete all currently-registered custom node kinds and exit without re-pushing. |
 
 **Example Module Commands**
 
 ```bash
 # Bearer auth via env var
-export OCINFERNO_CUSTOM_NODES_TOKEN="your-bloodhound-jwt"
+export OCINFERNO_CUSTOM_NODES_TOKEN="YOUR_BLOODHOUND_JWT"
 modules run process_og_node_color_images
 
 # Bearer auth via flag
-modules run process_og_node_color_images --custom-nodes-token YOUR_JWT
+modules run process_og_node_color_images --custom-nodes-token YOUR_BLOODHOUND_JWT
 
-# Prompt for token interactively
-modules run process_og_node_color_images --prompt-token
-
-# Signature (API key) auth
-modules run process_og_node_color_images --auth-mode signature \
+# Signature (API key) auth — --auth-mode signature is optional, auto-inferred
+modules run process_og_node_color_images \
   --custom-nodes-token-id TOKEN_ID --custom-nodes-token-key TOKEN_KEY
 
-# Remote BloodHound instance
+# Force-reset: clear stale entries and re-push (fixes 409 conflicts)
+modules run process_og_node_color_images \
+  --custom-nodes-token-id TOKEN_ID --custom-nodes-token-key TOKEN_KEY --reset
+
+# Clear all custom node registrations without re-pushing
+modules run process_og_node_color_images \
+  --custom-nodes-token-id TOKEN_ID --custom-nodes-token-key TOKEN_KEY --clear
+
+# Remote BloodHound instance with bearer auth
 modules run process_og_node_color_images \
   --custom-nodes-url https://bloodhound.internal/api/v2/custom-nodes \
-  --custom-nodes-token YOUR_JWT
+  --custom-nodes-token YOUR_BLOODHOUND_JWT
 ```
 
 ---

@@ -48,6 +48,19 @@ modules, see [Orchestration-Module-Reference](Orchestration-Module-Reference). F
 
 ---
 
+## Shared Flags (all enum modules)
+
+Every enumeration module built on the `run_components` framework accepts these flags in addition to its own service-specific ones:
+
+| Flag | Description |
+| --- | --- |
+| `--regions REGION [REGION ...]` | Override the OCI region for this module run. Pass one or more region identifiers (e.g. `--regions us-ashburn-1` or `--regions us-ashburn-1 eu-frankfurt-1`). When multiple regions are given, the module runs once per region. Defaults to the workspace's configured default region. |
+| `--wide` | Print all columns in stdout tables (default shows a concise subset; full data is always saved to the database). |
+
+> `--regions` on an individual enum module is independent of `enum_all --regions`. Use it to target a specific region for a single module run without changing the workspace default.
+
+---
+
 ## Downloads Possible
 
 Thirteen enumeration modules support `--download` (pass the flag directly, or trigger via

@@ -87,6 +87,46 @@ supports private/dedicated regions). Auth modes that can auto-detect region (pro
 instance principal via IMDS) will use that when no region is set — see
 [Authentication Reference](Authentication-Reference).
 
+## Module skips with "DNS timed out" in certain regions
+
+Some OCI services are not available in every region (e.g. Generative AI is not
+available in `ca-montreal-1`). When OCInferno tries to reach a service endpoint
+that has no DNS record in the configured region, it now times out in ≤ 10 seconds
+and prints a yellow skip line:
+
+```
+[-] enum_generative_ai.projects: skipped (DNS timed out after 10s for
+    'generativeai.ca-montreal-1.oci.oraclecloud.com' — the OCI endpoint may not
+    exist in this region.)
+```
+
+This is expected behaviour — the skip is recorded and the run continues. Subsequent
+compartments in the same region reuse the cached failure result and skip instantly.
+
+If you want to run a specific module against a different region without changing the
+workspace default, use `--regions`:
+
+```bash
+modules run enum_generative_ai --regions us-chicago-1
+```
+
+## `process_og_node_color_images` returns a 409 conflict
+
+A 409 `"Conflict: duplicate kind name"` means node kinds from a previous push are
+still registered in BloodHound. Use `--reset` to clear them and re-push in one step:
+
+```bash
+modules run process_og_node_color_images \
+  --custom-nodes-token-id TOKEN_ID --custom-nodes-token-key TOKEN_KEY --reset
+```
+
+Or wipe without re-pushing (e.g. before switching to a fresh BloodHound instance):
+
+```bash
+modules run process_og_node_color_images \
+  --custom-nodes-token-id TOKEN_ID --custom-nodes-token-key TOKEN_KEY --clear
+```
+
 ## Auth fails at startup
 
 Map the exact error message to a cause/fix using the
