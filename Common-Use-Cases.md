@@ -82,17 +82,20 @@ Use this when your credential is an Identity Domain (IDD) user and `enum_identit
 # Enumerate everything — no component flags needed, all components run by default
 modules run enum_identity --domain-urls https://idcs-HASH.identity.oraclecloud.com
 
-# If you have multiple domains, pass all their URLs at once
+# Add --save-domains to persist the URL to the DB so future runs find it automatically
+modules run enum_identity --domain-urls https://idcs-HASH.identity.oraclecloud.com --save-domains
+
+# Multiple domains
 modules run enum_identity \
   --domain-urls https://idcs-HASH1.identity.oraclecloud.com \
-               https://idcs-HASH2.identity.oraclecloud.com
+               https://idcs-HASH2.identity.oraclecloud.com --save-domains
 
 # Narrow to specific components if you only want a subset
 modules run enum_identity --principals --idd-api-keys \
   --domain-urls https://idcs-HASH.identity.oraclecloud.com
 ```
 
-The URLs are saved to the DB on the first run, so subsequent `enum_identity` calls in the same workspace will find the domain automatically without `--domain-urls`.
+Add `--save-domains` the first time you run with a new domain URL — subsequent `enum_identity` calls in the same workspace will find it automatically without needing `--domain-urls` again.
 
 **From enum_all** (if you know the domain URL up front and want it included in a broader run):
 

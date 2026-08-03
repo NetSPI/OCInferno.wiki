@@ -770,7 +770,8 @@ modules run enum_functions
 | `--classic`, `--classic-only` | (principals) Enumerate classic principals only | action=store_true |
 | `--users` / `--groups` / `--dynamic-groups` / `--memberships` | (principals) Include these principal kinds | action=store_true |
 | `--domain-filter <substring>` | (principals) Filter IDD domains by substring | string |
-| `--domain-urls <url> [url ...]` | One or more Identity Domain endpoint URLs to use when no domains are cached in the DB. Saved once at startup so all IDD sub-components can find them without repeated SCIM calls. | nargs=+ |
+| `--domain-urls <url> [url ...]` | One or more Identity Domain endpoint URLs to use when no domains are cached in the DB. | nargs=+ |
+| `--save-domains` | Persist `--domain-urls` to the workspace DB so future runs find the domain(s) automatically without needing to pass `--domain-urls` again. | action=store_true |
 
 **Example Module Commands**
 
@@ -787,9 +788,11 @@ modules run enum_identity --principals --domain-filter Default --idd-only
 # Classic IAM principals only
 modules run enum_identity --principals --classic-only
 
-# Supply IDD endpoints manually (when no domains are cached yet)
-modules run enum_identity --principals --users --groups \
-  --domain-urls https://idcs-xxxx.identity.oraclecloud.com
+# Supply IDD endpoints manually for this run only
+modules run enum_identity --domain-urls https://idcs-xxxx.identity.oraclecloud.com
+
+# Supply IDD endpoints and save them to the DB for future runs
+modules run enum_identity --domain-urls https://idcs-xxxx.identity.oraclecloud.com --save-domains
 ```
 
 <a id="enum-iot"></a>
