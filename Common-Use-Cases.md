@@ -1,14 +1,15 @@
 # Common Use Cases
 
-This page covers the four core workflows most operators use, from broad enumeration through OpenGraph attack-path analysis.
+This page covers the five core workflows most operators use, from broad enumeration through OpenGraph attack-path analysis.
 
 ## Table of Contents
 
 - [Use Case 1: Enumerate Everything Path](#use-case-1-enumerate-everything-path)
 - [Use Case 2: Multi-Region Enumeration](#use-case-2-multi-region-enumeration)
-- [Use Case 3: OpenGraph Attack-Path Analysis](#use-case-3-opengraph-attack-path-analysis)
-- [Use Case 4: Targeted Service Enumeration with Downloads](#use-case-4-targeted-service-enumeration-with-downloads)
-- [Use Case 5: Download DevOps Repositories](#use-case-5-download-devops-repositories)
+- [Use Case 3: Enumerating Within an Identity Domain](#use-case-3-enumerating-within-an-identity-domain)
+- [Use Case 4: OpenGraph Attack-Path Analysis](#use-case-4-opengraph-attack-path-analysis)
+- [Use Case 5: Targeted Service Enumeration with Downloads](#use-case-5-targeted-service-enumeration-with-downloads)
+- [Use Case 6: Download DevOps Repositories](#use-case-6-download-devops-repositories)
 
 ## Use Case 1: Enumerate Everything Path
 
@@ -69,7 +70,38 @@ modules run enum_all --comp --regions us-ashburn-1,us-phoenix-1 --download metad
 configs list
 ```
 
-## Use Case 3: OpenGraph Attack-Path Analysis
+## Use Case 3: Enumerating Within an Identity Domain
+
+Use this when your credential is an Identity Domain (IDD) user and `enum_identity` can't resolve the domain automatically — typically because you don't have permission to call `ListIdentityDomains` (the API that discovers domain endpoints). In that situation the IDD sub-components silently get no domain URLs and return nothing. A common example of this is having zero OCI IAM permissions with all of your access granted exclusively within the identity domain itself via app roles.
+
+**Find your domain URL first.** In the OCI Console, sign in and open the user profile menu (top-right) → **Identity Domain** → copy the domain URL shown on the overview page (format: `https://idcs-HASH.identity.oraclecloud.com`). Alternatively, go to **Identity & Security → Domains → click your domain → copy the Domain URL**.
+
+**Supply the URL directly when enumerating:**
+
+```bash
+# Enumerate everything — no component flags needed, all components run by default
+modules run enum_identity --domain-urls https://idcs-HASH.identity.oraclecloud.com
+
+# If you have multiple domains, pass all their URLs at once
+modules run enum_identity \
+  --domain-urls https://idcs-HASH1.identity.oraclecloud.com \
+               https://idcs-HASH2.identity.oraclecloud.com
+
+# Narrow to specific components if you only want a subset
+modules run enum_identity --principals --idd-api-keys \
+  --domain-urls https://idcs-HASH.identity.oraclecloud.com
+```
+
+The URLs are saved to the DB on the first run, so subsequent `enum_identity` calls in the same workspace will find the domain automatically without `--domain-urls`.
+
+**From enum_all** (if you know the domain URL up front and want it included in a broader run):
+
+```bash
+modules run enum_all --comp --modules identity \
+  --domain-urls https://idcs-HASH.identity.oraclecloud.com
+```
+
+## Use Case 4: OpenGraph Attack-Path Analysis
 
 After either of the workflows above, generate OpenGraph JSON for BloodHound CE path analysis.
 
@@ -98,7 +130,7 @@ https://bloodhound.specterops.io/get-started/quickstart/community-edition-quicks
 > **Tip:** The default export path (without `--out`) is:
 > `./ocinferno_output/<workspace>/exports/opengraph/<compartment_or_tenancy_ocid>/bloodhound/oracle_cloud_hound.json`
 
-## Use Case 4: Targeted Service Enumeration with Downloads
+## Use Case 5: Targeted Service Enumeration with Downloads
 
 Use this when you want to enumerate specific services only, or pull bulk content (vault secrets, bucket objects, artifacts) for a focused investigation.
 
@@ -140,7 +172,7 @@ modules run enum_all --comp --parallel-services 4 --download metadata
 
 > **Resume an interrupted run:** if `enum_all` was interrupted, re-run with `--resume <token>` to continue from where it left off. List available resume tokens with `modules run enum_all --list-tokens`.
 
-## Use Case 5: Download DevOps Repositories
+## Use Case 6: Download DevOps Repositories
 
 Use this when DevOps enumeration reveals code repositories worth searching for hardcoded credentials, Terraform state, database connection strings, or other sensitive material.
 
