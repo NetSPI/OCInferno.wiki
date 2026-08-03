@@ -756,7 +756,7 @@ modules run enum_functions
 
 | Flag(s) | Description | Details |
 | --- | --- | --- |
-| `--domains` | Enumerate identity domains | action=store_true |
+| `--list-domains` | Enumerate identity domains | action=store_true |
 | `--iam` | Enumerate classic IAM policies | action=store_true |
 | `--principals` | Enumerate principals (users/groups/dynamic groups/memberships) | action=store_true |
 | `--idd-apps` | Enumerate identity domain applications | action=store_true |
@@ -770,18 +770,26 @@ modules run enum_functions
 | `--classic`, `--classic-only` | (principals) Enumerate classic principals only | action=store_true |
 | `--users` / `--groups` / `--dynamic-groups` / `--memberships` | (principals) Include these principal kinds | action=store_true |
 | `--domain-filter <substring>` | (principals) Filter IDD domains by substring | string |
+| `--domain-urls <url> [url ...]` | One or more Identity Domain endpoint URLs to use when no domains are cached in the DB. Saved once at startup so all IDD sub-components can find them without repeated SCIM calls. | nargs=+ |
 
 **Example Module Commands**
 
 ```bash
-# TLDR: Run targeted enumeration.
-modules run enum_identity --domains
-# TLDR: Run targeted enumeration.
+# List identity domains
+modules run enum_identity --list-domains
+
+# Enumerate all principals (users, groups, dynamic groups, memberships)
 modules run enum_identity --principals --users --groups --dynamic-groups --memberships
-# TLDR: Run a targeted scenario using the provided filters/options.
+
+# IDD principals only, filtered to the Default domain
 modules run enum_identity --principals --domain-filter Default --idd-only
-# TLDR: Run a targeted scenario using the provided filters/options.
+
+# Classic IAM principals only
 modules run enum_identity --principals --classic-only
+
+# Supply IDD endpoints manually (when no domains are cached yet)
+modules run enum_identity --principals --users --groups \
+  --domain-urls https://idcs-xxxx.identity.oraclecloud.com
 ```
 
 <a id="enum-iot"></a>
