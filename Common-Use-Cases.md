@@ -2,6 +2,18 @@
 
 This page covers the five core workflows most operators use, from broad enumeration through OpenGraph attack-path analysis.
 
+> **TL;DR — flags that speed up `enum_all`**
+>
+> | Flag | What it does |
+> |---|---|
+> | `--find-regions` | Discover all subscribed regions and enumerate across every one of them in a single pass |
+> | `--regions us-ashburn-1,eu-frankfurt-1` | Scope to specific regions (comma- or space-separated; `--regions all` = every subscribed region) |
+> | `--parallel-services N` | Run up to N service groups concurrently instead of sequentially — dramatically faster on large tenancies |
+> | `--resume <token>` | Resume an interrupted `--parallel-services` run from its ledger — only incomplete units re-run. Requires `--parallel-services N` on the same command. |
+> | `--list-tokens` | List available resume tokens for the current workspace and exit |
+>
+> See [Use Case 2](#use-case-2-multi-region-enumeration) for multi-region examples and [Use Case 5](#use-case-5-targeted-service-enumeration-with-downloads) for parallel + resume examples.
+
 ## Table of Contents
 
 - [Use Case 1: Enumerate Everything Path](#use-case-1-enumerate-everything-path)
