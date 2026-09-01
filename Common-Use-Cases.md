@@ -118,8 +118,8 @@ modules run process_oracle_cloud_hound_data --reset --out opengraph.json
 
 ```bash
 modules run process_og_node_color_images \
-  --push-custom-node-attributes-url http://127.0.0.1:8080/api/v2/custom-nodes \
-  --push-custom-node-attributes-token <BLOODHOUND_BEARER_TOKEN>
+  --custom-nodes-url http://127.0.0.1:8080/api/v2/custom-nodes \
+  --custom-nodes-token <BLOODHOUND_BEARER_TOKEN>
 ```
 
 3. Import `opengraph.json` into BloodHound CE and review:
@@ -173,7 +173,7 @@ modules run enum_all --comp --download --not-downloads object_storage
 modules run enum_all --comp --parallel-services 4 --download metadata
 ```
 
-> **Resume an interrupted run:** if `enum_all` was interrupted, re-run with `--resume <token>` to continue from where it left off. List available resume tokens with `modules run enum_all --list-tokens`.
+> **Resume an interrupted parallel run:** if `enum_all --parallel-services N` was interrupted, re-run with `--parallel-services N --resume <token>` to continue from where it left off (`--resume` requires `--parallel-services N` on the same command). List available resume tokens with `modules run enum_all --list-tokens`.
 
 ## Use Case 6: Download DevOps Repositories
 

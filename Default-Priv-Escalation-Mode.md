@@ -387,16 +387,16 @@ When `OCI_MANAGE` exists on the same destination, `GENERATE_RPST` is suppressed 
 
 | Target | Minimum Verb | Exploit Module | Mechanism |
 | --- | --- | --- | --- |
-| OCI Functions (`fn-function`, `functions-family`) | `manage` | `exploit_generate_rpst_fn` | Replace function code with RPST-exfil handler; invoke function |
-| DevOps Build Pipeline (`devops-build-family`, `devops-family`) | `manage` or `use` | `exploit_generate_rpst_devops` | Inject build stage with inline Python RPST exfil; trigger build run |
-| DevOps Deploy Pipeline (`devops-deploy-family`, `devops-family`) | `manage` or `use` | `exploit_generate_rpst_devops` | Inject shell stage into deploy pipeline; trigger deployment run |
-| Data Flow Run (`dataflow-family`) | `manage` | `exploit_generate_rpst_df` | Submit custom PySpark run; RPST at `/var/run/secrets/resource-principal/rpst.jwt` |
-| Container Instances (`compute-container-family`) | `manage` | `exploit_generate_rpst_ci` | Launch/restart instance with custom image; RPST at `/var/oci/rp-identity/latest/session_token` |
-| Data Science Job Run (`data-science-family`) | `manage` | `exploit_generate_rpst_ds` | Submit custom job run script; exfil RPST during execution |
-| Data Science Notebook Session (`data-science-family`) | `manage` or `use` | `exploit_generate_rpst_ds` | Create/activate session with startup code; exfil RPST during initialization |
-| Data Science Pipeline Run (`data-science-family`) | `manage` | `exploit_generate_rpst_ds` | Submit pipeline run with malicious step script |
-| Data Science Model Deployment (`data-science-family`) | `manage` or `use` | `exploit_generate_rpst_ds` | Create/update deployment with poisoned model container |
-| OKE Cluster (`cluster-family`, `cluster-node-pools`) | `manage` or `use` | `exploit_generate_rpst_oke` | Schedule pod; call proxymux at `https://$KUBERNETES_SERVICE_HOST:12250/resourcePrincipalSessionTokens` with pod's K8s service-account JWT → RPST |
+| OCI Functions (`fn-function`, `functions-family`) | `manage` | `exploit_functions_rpst` | Replace function code with RPST-exfil handler; invoke function |
+| DevOps Build Pipeline (`devops-build-family`, `devops-family`) | `manage` or `use` | — (manual) | Inject build stage with inline Python RPST exfil; trigger build run |
+| DevOps Deploy Pipeline (`devops-deploy-family`, `devops-family`) | `manage` or `use` | — (manual) | Inject shell stage into deploy pipeline; trigger deployment run |
+| Data Flow Run (`dataflow-family`) | `manage` | `exploit_dataflow_runs_rpst` | Submit custom PySpark run; RPST at `/var/run/secrets/resource-principal/rpst.jwt` |
+| Container Instances (`compute-container-family`) | `manage` | `exploit_containerinstances_rpst` | Launch/restart instance with custom image; RPST at `/var/oci/rp-identity/latest/session_token` |
+| Data Science Job Run (`data-science-family`) | `manage` | `exploit_datascience_jobs_rpst` | Submit custom job run script; exfil RPST during execution |
+| Data Science Notebook Session (`data-science-family`) | `manage` or `use` | `exploit_datascience_jobs_rpst` | Create/activate session with startup code; exfil RPST during initialization |
+| Data Science Pipeline Run (`data-science-family`) | `manage` | `exploit_datascience_pipelines_rpst` | Submit pipeline run with malicious step script |
+| Data Science Model Deployment (`data-science-family`) | `manage` or `use` | `exploit_datascience_pipelines_rpst` | Create/update deployment with poisoned model container |
+| OKE Cluster (`cluster-family`, `cluster-node-pools`) | `manage` or `use` | `exploit_kubernetes_clusters_rpst` | Schedule pod; call proxymux at `https://$KUBERNETES_SERVICE_HOST:12250/resourcePrincipalSessionTokens` with pod's K8s service-account JWT → RPST |
 | Compute Instance (`instance-family`) | `manage` | (IMDS cert harvest) | cloud-init script harvests Instance Principal cert material from IMDS; load via `--reference-file` not `resource-principal` mode |
 | Big Data Service (`big-data-service-family`) | `manage` or `use` | — | Set `bootstrapScriptUrl` via UpdateBdsInstance + AddWorkerNodes; new node reads RPST from `/etc/security/tokens/` |
 | Data Integration Workspace (`dis-workspace-family`) | `manage` or `use` | — | Create REST task with OCI request signing → trigger task run → RPST signs outbound request (visible in Authorization header) |
@@ -423,17 +423,26 @@ Allow group 'StartingDomain'/'StartingGroup' to use cluster-family in compartmen
 
 **OCInferno Example**
 ```bash
-# List all enumerated functions in scope, pick one, inject payload and invoke
-modules run exploit_generate_rpst_fn
+# Functions — list all enumerated functions in scope, pick one, inject payload and invoke
+modules run exploit_functions_rpst
 
-# With pre-selected target
-modules run exploit_generate_rpst_fn --function-id ocid1.fnfunc.oc1.phx.FUNCTION_OCID
+# Data Flow — submit custom PySpark run to exfil RPST
+modules run exploit_dataflow_runs_rpst
 
-# Data Science — covers job runs, notebook sessions, pipeline runs, model deployments
-modules run exploit_generate_rpst_ds
+# Container Instances — launch/restart with custom image
+modules run exploit_containerinstances_rpst
 
-# DevOps — covers both build and deploy pipelines
-modules run exploit_generate_rpst_devops
+# Data Science — job run RPST exfil
+modules run exploit_datascience_jobs_rpst
+
+# Data Science — pipeline run RPST exfil
+modules run exploit_datascience_pipelines_rpst
+
+# OKE — workload identity RPST via proxymux
+modules run exploit_kubernetes_clusters_rpst
+
+# DevOps RPST targets (build/deploy pipelines) have no dedicated OCInferno module —
+# perform the injection manually and load the harvested RPST as a resource-principal credential.
 ```
 
 **Operator Notes**

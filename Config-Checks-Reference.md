@@ -249,6 +249,8 @@ remove public exposure entirely by migrating to a PRIVATE network endpoint.
 
 **Recommended Module Refresh**: `modules run enum_analytics --instances`
 
+### API Gateway
+
 #### `APIGW_DEPLOYMENT_NO_AUTHENTICATION` (`CRITICAL`)
 
 **What It Detects**: A deployment routed through a gateway with a PUBLIC endpoint whose specification has no
@@ -309,6 +311,8 @@ remove the `ANONYMOUS` authorization override so the deployment's authenticator 
 
 **Recommended Module Refresh**: `modules run enum_apigateway --gateways --get`
 
+### Artifact Registry
+
 #### `ARTIFACT_REPOSITORY_MUTABLE` (`MEDIUM`)
 
 **What It Detects**: Repository appears mutable. Mutable artifacts can weaken supply-chain integrity since they can be overwritten.
@@ -321,6 +325,8 @@ remove the `ANONYMOUS` authorization override so the deployment's authenticator 
 
 **Recommended Module Refresh**: `modules run enum_artifactregistry --repositories --get`
 
+### Bastion
+
 #### `BASTION_ALLOWLIST_ANY` (`HIGH`)
 
 **What It Detects**: Bastion allow list includes 0.0.0.0/0 (or equivalent). This exposes bastion sessions to the internet.
@@ -332,6 +338,8 @@ remove the `ANONYMOUS` authorization override so the deployment's authenticator 
 **Typical Remediation**: restrict bastion CIDRs to approved administrative source ranges.
 
 **Recommended Module Refresh**: `modules run enum_core_network --bastion --get`
+
+### Big Data Service
 
 #### `BDS_CLUSTER_NOT_SECURE` (`HIGH`)
 
@@ -349,6 +357,8 @@ VCN/subnet security list and network security group rules to limit network reach
 cluster's Hadoop/Spark service ports.
 
 **Recommended Module Refresh**: `modules run enum_bds --bds-instances --get`
+
+### Block Storage
 
 #### `BLOCK_VOLUME_NO_CMK` (`LOW`)
 
@@ -374,6 +384,8 @@ cluster's Hadoop/Spark service ports.
 
 **Recommended Module Refresh**: `modules run enum_core_block_storage --boot-volumes --get`
 
+### Blockchain
+
 #### `BLOCKCHAIN_SERVICE_ENDPOINT_HTTP` (`MEDIUM`)
 
 **What It Detects**: Blockchain platform service endpoint appears to use plaintext HTTP.
@@ -385,6 +397,8 @@ cluster's Hadoop/Spark service ports.
 **Typical Remediation**: require HTTPS endpoints.
 
 **Recommended Module Refresh**: `modules run enum_blockchain --platforms --get`
+
+### Cache
 
 #### `CACHE_USER_WEAK_AUTH_MODE` (`CRITICAL`)
 
@@ -430,6 +444,8 @@ this user with no credential at all.
 
 **Recommended Module Refresh**: `modules run enum_all`
 
+### Certificates
+
 #### `CERTIFICATES_LEAF_ISSUED_BY_ROOT_CA` (`MEDIUM`)
 
 **What It Detects**: The certificate's issuer is a Root CA rather than an intermediate/issuing (subordinate) CA. Root CAs
@@ -448,6 +464,8 @@ restrict the root CA to signing subordinate CA certificates only. The finding ro
 specific issuer CA OCID and its config_type for triage.
 
 **Recommended Module Refresh**: `modules run enum_certificates --certificates --certificate_authorities`
+
+### Cloud Guard
 
 #### `CLOUD_GUARD_TARGET_NOT_ACTIVE` (`MEDIUM`)
 
@@ -470,6 +488,8 @@ specific issuer CA OCID and its config_type for triage.
 **Typical Remediation**: validate detector data sources are healthy and active.
 
 **Recommended Module Refresh**: `modules run enum_cloudguard --data-sources`
+
+### Compute
 
 #### `COMPUTE_IMDS_V1` (`LOW`)
 
@@ -519,6 +539,8 @@ specific issuer CA OCID and its config_type for triage.
 
 **Recommended Module Refresh**: `modules run enum_core_compute --instances --get`
 
+### Compute Instance Agent
+
 #### `INSTANCE_AGENT_COMMAND_HISTORY_PRESENT` (`INFO`)
 
 **What It Detects**: Instance has recorded Run Command activity. Review command content/output for sensitive operations.
@@ -540,6 +562,8 @@ specific issuer CA OCID and its config_type for triage.
 **Typical Remediation**: disable Run Command where not required and tightly scope IAM permissions (`instance-agent-command-family`, `instance-agent-command-execution-family`).
 
 **Recommended Module Refresh**: `modules run enum_core_compute --instance-agent-plugins --get`
+
+### Container Registry
 
 #### `PUBLIC_REPOSITORY` (`HIGH`)
 
@@ -564,6 +588,8 @@ specific issuer CA OCID and its config_type for triage.
 **Typical Remediation**: enable immutability for sensitive repositories.
 
 **Recommended Module Refresh**: `modules run enum_containerregistry --repositories --get`
+
+### Data Catalog
 
 #### `DATA_CATALOG_PRIVATE_ENDPOINT_NO_SUBNET` (`MEDIUM`)
 
@@ -594,6 +620,8 @@ this endpoint is meant to serve.
 
 **Recommended Module Refresh**: `modules run enum_data_catalog --private-endpoints --get`
 
+### Data Integration
+
 #### `DATAINTEGRATION_WORKSPACE_NOT_PRIVATE_NETWORK` (`MEDIUM`)
 
 **What It Detects**: Workspace has private network connectivity disabled, so it relies on Data Integration's default
@@ -610,6 +638,8 @@ public-endpoint guidance for other services. This is remediation guidance rather
 violation, since some workspaces legitimately only integrate public/SaaS sources.
 
 **Recommended Module Refresh**: `modules run enum_dataintegration --workspaces --get`
+
+### Data Safe
 
 #### `DATA_SAFE_SECURITY_ASSESSMENT_BASELINE_DEVIATION` (`MEDIUM`)
 
@@ -658,6 +688,8 @@ authorized.
 
 **Recommended Module Refresh**: `modules run enum_data_safe --user-assessments --get`
 
+### Data Science
+
 #### `DATA_SCIENCE_PRIVATE_ENDPOINT_NO_SUBNET` (`MEDIUM`)
 
 **What It Detects**: Private endpoint row has no subnet_id, which can indicate incomplete or misconfigured network placement.
@@ -668,6 +700,8 @@ authorized.
 **Typical Remediation**: ensure private endpoints are bound to intended private subnets.
 
 **Recommended Module Refresh**: `modules run enum_datascience --private-endpoints --get`
+
+### Database
 
 #### `AUTONOMOUS_DB_PUBLIC_EXPOSURE` (`CRITICAL`)
 
@@ -715,6 +749,8 @@ IPs, no private subnet, no private endpoint), leaving it reachable from the inte
 
 **Recommended Module Refresh**: `modules run enum_databases --oracle --get`
 
+### Database Multicloud
+
 #### `DBMULTICLOUD_AWS_STS_PUBLIC_ENDPOINT` (`MEDIUM`)
 
 **What It Detects**: The connector's OIDC token exchange with AWS STS (used to federate OCI identity into AWS IAM roles
@@ -746,6 +782,8 @@ credential/rotation risk.
 managed identity) instead of a Service Principal secret.
 
 **Recommended Module Refresh**: `modules run enum_dbmulticloud --azure-connectors`
+
+### Delegate Access Control
 
 #### `DAC_ACCESS_REQUEST_REVOKE_OR_EXPIRY_FAILED` (`HIGH`)
 
@@ -784,6 +822,8 @@ request with the Delegation Control's pre-approved list to see exactly what was 
 
 **Recommended Module Refresh**: `modules run enum_delegate_access_control --delegation-controls --get`
 
+### DevOps
+
 #### `DEVOPS_REPOSITORY_HTTP_URL` (`MEDIUM`)
 
 **What It Detects**: Repository URL appears to use plaintext HTTP transport.
@@ -794,6 +834,8 @@ request with the Delegation Control's pre-approved list to see exactly what was 
 **Typical Remediation**: enforce HTTPS/SSH repository URLs.
 
 **Recommended Module Refresh**: `modules run enum_devops --repositories --get`
+
+### DNS
 
 #### `DNS_DNSSEC_DISABLED` (`MEDIUM`)
 
@@ -811,6 +853,8 @@ a false positive with no action the tenant can take on this specific zone.
 **Typical Remediation**: enable DNSSEC for public zones where supported.
 
 **Recommended Module Refresh**: `modules run enum_dns --zones`
+
+### Email
 
 #### `EMAIL_DOMAIN_DKIM_MISSING` (`MEDIUM`)
 
@@ -858,6 +902,8 @@ a false positive with no action the tenant can take on this specific zone.
 
 **Recommended Module Refresh**: `modules run enum_email --senders`
 
+### Events
+
 #### `EVENTS_RULE_SECURITY_MONITORING_DISABLED` (`MEDIUM`)
 
 **What It Detects**: The rule's condition targets identitycontrolplane (user/group/policy/identity provider) or
@@ -891,6 +937,8 @@ exists and is reachable.
 
 **Recommended Module Refresh**: `modules run enum_events --rules --get`
 
+### File Storage
+
 #### `FILE_STORAGE_EXPORT_OPEN_TO_ANY` (`HIGH`)
 
 **What It Detects**: Export option allows 0.0.0.0/0 (or equivalent), which can expose NFS shares broadly.
@@ -913,6 +961,8 @@ exists and is reachable.
 
 **Recommended Module Refresh**: `modules run enum_filestorage --mount-targets --get`
 
+### Functions
+
 #### `FUNCTION_INVOKE_ENDPOINT_HTTP` (`MEDIUM`)
 
 **What It Detects**: Invoke endpoint starts with HTTP (plaintext) instead of HTTPS.
@@ -934,6 +984,8 @@ exists and is reachable.
 **Typical Remediation**: use TLS-protected log destinations.
 
 **Recommended Module Refresh**: `modules run enum_functions --apps --get`
+
+### Fusion Applications
 
 #### `FUSION_APPS_BREAK_GLASS_NO_LOCKBOX` (`MEDIUM`)
 
@@ -968,6 +1020,8 @@ practices.
 
 **Recommended Module Refresh**: `modules run enum_fusion_apps --fusion_environments --get`
 
+### Generative AI
+
 #### `GENAI_ENDPOINT_CONTENT_MODERATION_DISABLED` (`MEDIUM`)
 
 **What It Detects**: The endpoint's content_moderation_config (OCI Generative AI "AI Guardrails" feature,
@@ -983,6 +1037,8 @@ endpoints to reduce toxic/biased-output and policy risk. This is a posture signa
 path -- it only reads the already-saved is_enabled flag with no inference about intended use.
 
 **Recommended Module Refresh**: `modules run enum_generative_ai --endpoints`
+
+### Generative AI Agents
 
 #### `GENERATIVE_AI_AGENT_ENDPOINT_CONTENT_MODERATION_DISABLED` (`MEDIUM`)
 
@@ -1030,6 +1086,8 @@ guardrail_config.prompt_injection_config.
 
 **Recommended Module Refresh**: `modules run enum_generative_ai_agent --agent-endpoints --get`
 
+### GoldenGate
+
 #### `GOLDENGATE_CONNECTION_PLAINTEXT_CREDENTIAL` (`MEDIUM`)
 
 **What It Detects**: The GoldenGate connection defines a username but does not reference a Vault secret (missing vault_id
@@ -1042,6 +1100,8 @@ and/or key_id), indicating the credential is not protected by OCI Vault.
 **Typical Remediation**: store connection credentials in OCI Vault and reference them via vault_id/key_id.
 
 **Recommended Module Refresh**: `modules run enum_goldengate --connections --get`
+
+### Governance Rules
 
 #### `GOVRULES_TENANCY_ATTACHMENT_NEEDS_ATTENTION` (`MEDIUM`)
 
@@ -1078,6 +1138,8 @@ to reduce governance drift. Re-run `modules run enum_governance_rules --rules --
 --get` to confirm the current attachment state before deciding.
 
 **Recommended Module Refresh**: `modules run enum_governance_rules --rules --tenancy-attachments --get`
+
+### Health Checks
 
 #### `HEALTHCHECKS_HTTP_MONITOR_HEADER_POTENTIAL_SECRET` (`MEDIUM`)
 
@@ -1123,6 +1185,8 @@ the raw admin/database port.
 
 **Recommended Module Refresh**: `modules run enum_healthchecks --ping-monitors --http-monitors --get`
 
+### Identity
+
 #### `IAM_POLICY_ANY_USER_OR_GROUP_NO_CONDITIONS` (`CRITICAL/HIGH`)
 
 **What It Detects**: An `Allow` policy statement whose subject is OCI's true "everyone in the tenancy" wildcard --
@@ -1154,6 +1218,8 @@ are handled correctly; a statement that fails to parse is skipped (not treated a
 **Typical Remediation**: rotate/revoke stale keys and enforce key hygiene.
 
 **Recommended Module Refresh**: `modules run enum_identity --api-keys`
+
+### Identity Domains
 
 #### `IDD_MFA_DISABLED_OR_UNKNOWN` (`MEDIUM`)
 
@@ -1203,6 +1269,8 @@ component now wires the collection path so this check is functional.
 
 **Recommended Module Refresh**: `modules run enum_identity --domains`
 
+### Integration Cloud
+
 #### `INTEGRATION_INSTANCE_FILE_SERVER_EXPOSED_NO_ALLOWLIST` (`MEDIUM`)
 
 **What It Detects**: File Server is enabled (is_file_server_enabled) on top of the same unrestricted PUBLIC endpoint (no
@@ -1243,6 +1311,8 @@ gateway, then re-run enum_integration --get to confirm the change landed.
 
 **Recommended Module Refresh**: `modules run enum_integration --integration-instances --get`
 
+### IoT
+
 #### `IOT_DOMAIN_GROUP_VCN_ALLOWLIST_EMPTY` (`MEDIUM`)
 
 **What It Detects**: IoT domain group DB VCN allow list is empty, increasing risk of broad backend DB exposure.
@@ -1274,6 +1344,8 @@ collected", not "empty".
 
 **Recommended Module Refresh**: `modules run enum_iot --domains --get`
 
+### Kubernetes
+
 #### `KUBERNETES_ENGINE_PUBLIC_ENDPOINT` (`MEDIUM`)
 
 **What It Detects**: The Kubernetes control plane has a public endpoint. This increases exposure of the management plane to the internet.
@@ -1285,6 +1357,8 @@ collected", not "empty".
 **Typical Remediation**: restrict the endpoint to private IPs or use allow‑listed CIDRs.
 
 **Recommended Module Refresh**: `modules run enum_kubernetes --clusters`
+
+### Lockbox
 
 #### `LOCKBOX_ACTIVE_RESOURCE_HAS_NO_APPROVAL_GATE` (`HIGH`)
 
@@ -1326,6 +1400,8 @@ lockboxes (and therefore which protected resources) reference this approval_temp
 
 **Recommended Module Refresh**: `modules run enum_lockbox --approval-templates`
 
+### Logging
+
 #### `LOGGING_LOG_DISABLED` (`MEDIUM`)
 
 **What It Detects**: Log collection is disabled for this log object.
@@ -1349,6 +1425,8 @@ lockboxes (and therefore which protected resources) reference this approval_temp
 **Typical Remediation**: align log retention with incident response and compliance needs.
 
 **Recommended Module Refresh**: `modules run enum_logging --logs --get`
+
+### Managed Kafka
 
 #### `KAFKA_PLAINTEXT_BOOTSTRAP_URL` (`MEDIUM`)
 
@@ -1382,6 +1460,8 @@ looked at yet", so a cluster enumerated without `--get` is skipped rather than f
 **Typical Remediation**: configure authenticated client access paths.
 
 **Recommended Module Refresh**: `modules run enum_managedkafka --clusters --get`
+
+### Management Agent
 
 #### `MANAGEMENT_AGENT_INSTALL_KEY_UNLIMITED` (`MEDIUM`)
 
@@ -1420,6 +1500,8 @@ not recognize, since it may indicate a rogue agent was enrolled with this key.
 
 **Recommended Module Refresh**: `modules run enum_management_agent --install_keys --get`
 
+### Monitoring
+
 #### `MONITORING_ALARM_ENABLED_NO_DESTINATIONS` (`MEDIUM`)
 
 **What It Detects**: The alarm is enabled and will evaluate its metric query, but has no configured Notifications topic
@@ -1450,6 +1532,8 @@ all disabled alarms) since routine, non‑critical alarms are commonly toggled o
 **Typical Remediation**: re-enable the alarm or confirm the disablement is intentional and time-boxed.
 
 **Recommended Module Refresh**: `modules run enum_monitoring --alarms`
+
+### Network Firewall
 
 #### `NETWORK_FIREWALL_ALLOW_ANY_ANY` (`CRITICAL/LOW`)
 
@@ -1498,6 +1582,8 @@ traffic today.
 
 **Recommended Module Refresh**: `modules run enum_networkfirewall --firewalls --get`
 
+### Network Load Balancer
+
 #### `NLB_PUBLIC_NO_NSG` (`HIGH`)
 
 **What It Detects**: Public NLB has no attached NSGs, reducing network-level filtering controls.
@@ -1522,6 +1608,8 @@ traffic today.
 **Typical Remediation**: use private NLBs unless internet exposure is required.
 
 **Recommended Module Refresh**: `modules run enum_network_load_balancers --get`
+
+### Networking
 
 #### `VCN_SECURITY_LIST_INGRESS_ANY_ANY` (`HIGH/LOW`)
 
@@ -1596,6 +1684,8 @@ a live subnet.
 
 **Recommended Module Refresh**: `modules run enum_core_network --security-lists --get`
 
+### Notifications
+
 #### `NOTIFICATION_HTTP_SUBSCRIPTION` (`MEDIUM`)
 
 **What It Detects**: Subscription endpoint uses plaintext http://, which does not provide TLS protection in
@@ -1611,6 +1701,8 @@ plaintext scheme, which OCI does allow as free text on a `CUSTOM_HTTPS`/`HTTPS` 
 **Typical Remediation**: use HTTPS endpoints for notification subscriptions.
 
 **Recommended Module Refresh**: `modules run enum_notifications --subscriptions --get`
+
+### Object Storage
 
 #### `OBJECT_STORAGE_PAR_ANY_OBJECT_WRITE` (`CRITICAL`)
 
@@ -1711,6 +1803,8 @@ module), so this check could never fire regardless of real risk; the stamp is no
 
 **Recommended Module Refresh**: `modules run enum_objectstorage --buckets --get --namespaces <namespace>`
 
+### OpenSearch
+
 #### `OPENSEARCH_CLUSTER_SECURITY_DISABLED` (`CRITICAL`)
 
 **What It Detects**: The cluster's security_mode is DISABLED, meaning OpenSearch and OpenSearch Dashboards accept
@@ -1756,6 +1850,8 @@ upgrade PERMISSIVE clusters to ENFORCING (irreversible).
 
 **Recommended Module Refresh**: `modules run enum_opensearch --opensearch-clusters`
 
+### Operator Access Control
+
 #### `OAC_OPERATOR_CONTROL_FULLY_PRE_APPROVED` (`HIGH`)
 
 **What It Detects**: The operator control is configured with "Pre-Approve All Actions", so every access request an Oracle
@@ -1791,6 +1887,8 @@ activity and meeting regulatory/compliance requirements.
 activity is captured outside Oracle's platform.
 
 **Recommended Module Refresh**: `modules run enum_operator_access_control --assignments`
+
+### OS Management Hub
 
 #### `OSMH_MANAGEMENT_STATION_HOST` (`LOW`)
 
@@ -1829,6 +1927,8 @@ operations list to confirm the actual blast radius is intended.
 
 **Recommended Module Refresh**: `modules run enum_os_management_hub --scheduled-jobs --get`
 
+### PostgreSQL
+
 #### `POSTGRESQL_DB_SYSTEM_NO_NSG` (`MEDIUM`)
 
 **What It Detects**: The DB system's network_details.nsgIds list is empty, so network access to the PostgreSQL endpoint
@@ -1846,6 +1946,8 @@ UpdateDbSystem network_details.nsgIds, in addition to or instead of relying on t
 List.
 
 **Recommended Module Refresh**: `modules run enum_postgresql --db-systems --get`
+
+### Privileged API Access Control
 
 #### `APIACCESSCONTROL_REQUEST_ACCESS_LIVE` (`MEDIUM`)
 
@@ -1893,6 +1995,8 @@ them age out.
 
 **Recommended Module Refresh**: `modules run enum_apiaccesscontrol --requests`
 
+### Queue
+
 #### `QUEUE_NO_CMK` (`LOW`)
 
 **What It Detects**: Queue relies on Oracle's default provider-managed key instead of a customer-managed key from Vault.
@@ -1907,6 +2011,8 @@ operator's control and IAM policies can restrict who can manage it.
 lifecycle operations with a dedicated IAM policy.
 
 **Recommended Module Refresh**: `modules run enum_queue --queues --get`
+
+### Resource Manager
 
 #### `ORM_STACK_VARIABLE_POTENTIAL_SECRET` (`MEDIUM`)
 
@@ -1951,6 +2057,8 @@ correct, registered table (`resource_manager_config_source_providers`, populated
 
 **Recommended Module Refresh**: `modules run enum_resourcemanager --config-source-providers --get`
 
+### Service Connector Hub
+
 #### `SCH_SERVICE_CONNECTOR_FAILED` (`MEDIUM`)
 
 **What It Detects**: The connector's lifecycle_state is FAILED, meaning its source->task->target data-movement pipeline
@@ -1983,6 +2091,8 @@ failure mode, then correct the underlying authorization/target-service/throttlin
 degradation signal rather than a hard failure.
 
 **Recommended Module Refresh**: `modules run enum_service_connector --service-connectors --get`
+
+### Streaming
 
 #### `STREAMING_STREAM_POOL_NOT_PRIVATE` (`MEDIUM`)
 
@@ -2031,6 +2141,8 @@ requires customer key control.
 
 **Recommended Module Refresh**: `modules run enum_streaming --stream_pools --get`
 
+### Tagging
+
 #### `TAGGING_DEFINITION_FREEFORM_TAG_POTENTIAL_SECRET` (`MEDIUM`)
 
 **What It Detects**: OCI's Security Guide states tags must never hold confidential data and points to OCI Vault instead.
@@ -2062,6 +2174,8 @@ That bakes the secret into every future resource's tags.
 exposed.
 
 **Recommended Module Refresh**: `modules run enum_tagging --tag-defaults`
+
+### Tenant Manager
 
 #### `TENANT_MANAGER_DOMAIN_VERIFICATION_LAPSED` (`MEDIUM`)
 
@@ -2103,6 +2217,8 @@ stale claim if the domain is no longer being onboarded.
 
 **Recommended Module Refresh**: `modules run enum_tenant_manager --domains`
 
+### Vault
+
 #### `VAULT_KMS_VIRTUAL_PRIVATE_VAULT` (`MEDIUM`)
 
 **What It Detects**: Vault is using the DEFAULT vault type rather than a Virtual Private Vault (VPV). VPVs provide a dedicated HSM partition with stronger isolation and are generally preferred for high‑sensitivity key material and compliance‑driven environments.
@@ -2124,6 +2240,8 @@ stale claim if the domain is no longer being onboarded.
 **Typical Remediation**: use HSM protection for sensitive keys. Evaluate alongside IAM controls on key usage (encrypt/decrypt/generateDataKey). This is a posture signal.
 
 **Recommended Module Refresh**: `modules run enum_vault --keys --key-id <key_ocid>`
+
+### Visual Builder
 
 #### `VISUAL_BUILDER_ALLOWLIST_ANY` (`MEDIUM`)
 
@@ -2158,6 +2276,8 @@ bound to a VCN/subnet).
 
 **Recommended Module Refresh**: `modules run enum_visual_builder --vb-instances`
 
+### VMware Solution
+
 #### `OCVP_CLUSTER_SHIELDED_INSTANCE_DISABLED` (`MEDIUM`)
 
 **What It Detects**: The ESXi cluster does not have Shielded Instance protection (Secure Boot + TPM-based measured boot)
@@ -2174,6 +2294,8 @@ setting cannot be retrofitted onto the existing cluster. esxi_hosts_count and
 vmware_software_version on the row provide sizing/version context for planning the rebuild.
 
 **Recommended Module Refresh**: `modules run enum_ocvp --clusters`
+
+### Vulnerability Scanning
 
 #### `VULN_SCANNING_OPEN_HIGH_SEVERITY_VULNERABILITY` (`CRITICAL/HIGH`)
 
@@ -2224,6 +2346,8 @@ the agent, or a missing IAM policy), then recreate the target and re-run enum_vu
 
 **Recommended Module Refresh**: `modules run enum_vulnerability_scanning --host-scan-targets`
 
+### WAAS
+
 #### `WAAS_CERTIFICATE_EXPIRED` (`MEDIUM/LOW`)
 
 **What It Detects**: The certificate's time_not_valid_after is in the past while lifecycle_state is still ACTIVE, meaning
@@ -2273,6 +2397,8 @@ be limited to internal/test policies only.
 
 **Recommended Module Refresh**: `modules run enum_waas --certificates --waas-policies --get`
 
+### WAF
+
 #### `WAF_POLICY_DEFAULT_ACTION_NOT_BLOCKING` (`MEDIUM/LOW`)
 
 **What It Detects**: The policy's default action (request_access_control.default_action_name, resolved against actions[])
@@ -2309,6 +2435,8 @@ title/description note whether the policy is currently deployed.
 CHECK mode, then re-run enum_waf --get to confirm.
 
 **Recommended Module Refresh**: `modules run enum_waf --firewall-policies --get`
+
+### WebLogic Management
 
 #### `WLMS_DOMAIN_PATCH_READINESS_ERROR` (`MEDIUM`)
 
@@ -2353,3 +2481,7 @@ are outside patch orchestration and configuration visibility until the agent res
 it resumes ACTIVE status.
 
 **Recommended Module Refresh**: `modules run enum_wlms --managed-instances --get`
+
+## Maintenance
+
+This section tracks check maintenance and update procedures. Run `process_config_check --help` to see the live service-auditor registry, which always reflects the current implementation without requiring a docs update.

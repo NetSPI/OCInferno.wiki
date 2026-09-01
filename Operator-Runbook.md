@@ -21,6 +21,8 @@ modules run enum_comp
 modules run enum_all --download --get --comp --opengraph
 ```
 
+> **Speed tips for large tenancies:** Add `--parallel-services N` (e.g. `4`) to run service groups concurrently, and `--find-regions` (or `--regions <list>`) to sweep all subscribed regions in one pass. If interrupted, resume with `--parallel-services N --resume <token>` and list saved tokens with `--list-tokens`. See [Orchestration Module Reference](Orchestration-Module-Reference#enum-all) for the full flag table.
+
 3. Build OpenGraph output:
 
 ```bash

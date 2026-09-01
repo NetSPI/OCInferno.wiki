@@ -249,6 +249,8 @@ api-key my-api-inline \
 | Private key (`key_file` or inline key content) | Yes | Local PEM file or inline PEM |
 | `region` | Yes for direct `api-key` mode; recommended for profile mode | Profile region or CLI flag |
 
+<a id="api-key-retrieve-credentials"></a>
+
 ### API Key UI Walkthrough
 
 Example IAM/API-key UI flow (adapted from OCISigner wiki):
@@ -335,6 +337,8 @@ Notes:
 | `region` | Yes for direct `session-token` mode; recommended for profile mode | Profile region or CLI flag |
 | `fingerprint` | Profile mode only | Session profile fingerprint |
 
+<a id="session-token-retrieve-credentials"></a>
+
 ### Session Token Refresh
 
 OCInferno refreshes session tokens **automatically** — no manual `oci session refresh` needed while the tool is running.
@@ -404,6 +408,8 @@ curl -sSL -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/identi
 curl -sSL -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/identity/intermediate.pem -o intermediate.pem
 curl -sSL -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/identity/key.pem -o key.pem
 ```
+
+<a id="instance-principal-reference-file-schema"></a>
 
 ### Instance Principal Reference File Mode Schema
 
@@ -484,6 +490,8 @@ instance-principal myip-ref --reference-file ./auth/instance_principal.env --pro
 | `tenancy_id` | Required unless auto-detected via IMDS | Reference file or IMDS |
 
 
+<a id="instance-principal-federation-flow"></a>
+
 ### Instance Principal Federation Flow (in case you're curious)
 
 1. Signer reads leaf cert/key/intermediate material.
@@ -516,6 +524,8 @@ In OCI workloads, configure runtime and policy so the resource principal can ass
 OCInferno supports `resource-principal` credential loading. You can provide material directly (`--token`, `--private-key`) or via `--reference-file`.
 
 A practical setup path is OCI Data Science notebook sessions (or other OCI managed runtimes) where RPST and key material are exposed to the workload environment.
+
+<a id="resource-principal-reference-file-schema"></a>
 
 ### Resource Principal Reference File Mode Schema
 
@@ -633,6 +643,8 @@ This section covers two distinct patterns that don't fit cleanly under a single 
 
 - **Instance Principal Delegation Token (OBO)** — an optional add-on that layers a Console user's permissions on top of an instance-principal signer. Cloud Shell is the primary use case; Oracle automatically drops an OBO token at `/etc/oci/delegation_token` that elevates the session to the full Console user's permissions.
 - **OKE Workload Identity** — a different way to *acquire* the RPST that `resource-principal` already consumes. Not a delegation token: no `opc-obo-token` header, no user impersonation — just a Kubernetes ServiceAccount JWT exchanged for an OCI RPST via the in-cluster proxymux endpoint.
+
+<a id="instance-principal-delegation-token-cloud-shell--obo"></a>
 
 ### Instance Principal Delegation Token (Cloud Shell / OBO)
 

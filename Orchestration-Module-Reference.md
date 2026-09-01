@@ -72,12 +72,26 @@ There is no `--save`/`--no-save` flag: enumeration always persists to the DB as 
 | `--no-recursive-compartments` | Do not recursively expand from root compartment(s). When set, enum_all scans only the provided root target compartment(s). | action=store_true |
 | `--not-downloads` | Exclude download token groups or categories (CSV/space separated). Examples:   `--download --not-downloads object_storage`   `--not-downloads api_specs,sdks` Uses the same tokens/categories listed under `--download`. | nargs=* |
 | `--not-modules` | Exclude selected service groups (CSV/space separated). Example: --not-modules object_storage Uses the same module tokens listed under --modules. | nargs=* |
+| `--network-resources` | Run `process_network_resources` once (after scans) — aggregates network identifiers (IPs/CIDRs/FQDNs/URLs) across all saved resource tables and backfills subnet-to-security-list/route-table relationships. No extra flags; equivalent to running `process_network_resources` standalone after `enum_all` completes. | action=store_true |
 | `--opengraph` | Run OpenGraph once (after scans). | action=store_true |
 | `--regions` | Region scope for enumeration (CSV/space separated), e.g. `--regions us-ashburn-1,us-phoenix-1` or `--regions all` (every subscribed region). Default: the session's current region only. Global services (IAM/identity, tagging, compartments) always run in the home region only, regardless of this flag. | nargs=* |
 | `--find-regions` | Discover the tenancy's subscribed regions once (`list_region_subscriptions`), persist them, and enumerate across ALL of them -- shorthand for a fresh `--regions all`. | action=store_true |
 | `--parallel-services N` | Run up to `N` service groups concurrently instead of sequentially. | type=int |
-| `--resume <token>` | Resume a previous (interrupted or `--parallel-services`) run from its resume ledger instead of starting fresh. | string |
+| `--resume <token>` | Resume a previous `--parallel-services` run from its resume ledger: only the (compartment, service) units left incomplete are re-run. **Requires `--parallel-services N` (N > 1) on the same invocation.** List available tokens with `--list-tokens`. | string |
 | `--list-tokens` | List resumable run tokens for this workspace/compartment scope and exit. | action=store_true |
+
+**Performance and Scope Quick Reference**
+
+| Goal | Flag(s) |
+| --- | --- |
+| Enumerate all subscribed regions in one pass | `--find-regions` OR `--regions all` |
+| Scope to specific regions | `--regions us-ashburn-1,eu-frankfurt-1` |
+| Run N services concurrently (speeds up large tenancies significantly) | `--parallel-services N` (e.g. `--parallel-services 4`) |
+| Resume an interrupted parallel run | `--parallel-services N --resume <token>` |
+| List resumable run tokens | `--list-tokens` |
+| Run network analysis after scans automatically | `--network-resources` |
+
+> **Note:** `--resume` requires `--parallel-services N` (N > 1) on the same command. A plain re-run without `--resume` starts fresh.
 
 **Example Module Commands**
 
@@ -105,9 +119,27 @@ modules run enum_all --modules object_storage,resource_manager --download bucket
 
 # TLDR: Run selected services and download only selected artifact/content groups.
 modules run enum_all --comp --no-recursive-compartments --modules vault --download vault_secrets
+
+# Performance: Discover all subscribed regions and enumerate across all of them.
+modules run enum_all --comp --find-regions --opengraph --download metadata
+
+# Performance: Scope to specific regions manually.
+modules run enum_all --comp --regions us-ashburn-1,eu-frankfurt-1 --download metadata
+
+# Performance: Run 4 service groups concurrently instead of sequentially.
+modules run enum_all --comp --parallel-services 4 --download metadata
+
+# Performance: Resume an interrupted parallel run (requires --parallel-services on same cmd).
+modules run enum_all --comp --parallel-services 4 --resume <token>
+
+# Performance: List resume tokens for this workspace.
+modules run enum_all --list-tokens
+
+# Network analysis: Enumerate everything, then auto-run network-resource aggregation.
+modules run enum_all --comp --network-resources
 ```
 
-<a id="enum-config-check"></a>
+<a id="process-config-check"></a>
 ### `process_config_check`
 
 - **Service Group:** `Everything`
