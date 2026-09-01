@@ -4,7 +4,7 @@ If you are new to OCI or OCInferno, read [Getting Started](Getting-Started) firs
 
 This reference documents per-service **Enumeration** modules. OCInferno ships over 80
 enumeration modules across all OCI services — all are documented here, starting with the
-most-used and download-capable modules, then continuing in the [Additional Modules](#additional-modules)
+most-used and download-capable modules, then continuing in the [Additional Modules](#user-content-additional-modules)
 section. For the cross-service `enum_all` orchestrator and the `process_config_check`/
 `process_oracle_cloud_hound_data` once-per-run modules, see
 [Orchestration-Module-Reference](Orchestration-Module-Reference). For offensive (write)
@@ -13,98 +13,98 @@ modules see [Exploit-Module-Reference](Exploit-Module-Reference).
 ## Table of Contents
 
 **Sections**
-- [Downloads Possible](#downloads-possible)
-- [Additional Modules](#additional-modules)
+- [Downloads Possible](#user-content-downloads-possible)
+- [Additional Modules](#user-content-additional-modules)
 
 **Modules**
-- [enum_ai_language](#enum_ai_language) — AI Language
-- [enum_analytics](#enum_analytics) — Analytics Cloud
-- [enum_apiaccesscontrol](#enum_apiaccesscontrol) — Privileged API Access Control
-- [enum_apigateway](#enum_apigateway) — API Gateway
-- [enum_artifactregistry](#enum_artifactregistry) — Artifact Registry
-- [enum_audit](#enum_audit) — Audit
-- [enum_autoscaling](#enum_autoscaling) — Autoscaling
-- [enum_bastion](#enum_bastion) — Bastion
-- [enum_bds](#enum_bds) — Big Data Service
-- [enum_blockchain](#enum_blockchain) — Blockchain Platform
-- [enum_certificates](#enum_certificates) — Certificates
-- [enum_cloud_bridge](#enum_cloud_bridge) — Cloud Bridge
-- [enum_cloud_migrations](#enum_cloud_migrations) — Cloud Migrations
-- [enum_cloudguard](#enum_cloudguard) — Cloud Guard
-- [enum_comp](#enum_comp) — Compartments
-- [enum_container_instances](#enum_container_instances) — Container Instances
-- [enum_containerregistry](#enum_containerregistry) — Container Registry (OCIR)
-- [enum_core_block_storage](#enum_core_block_storage) — Block Storage
-- [enum_core_compute](#enum_core_compute) — Compute
-- [enum_core_network](#enum_core_network) — Core Networking (VCN/Subnet/NSG)
-- [enum_data_catalog](#enum_data_catalog) — Data Catalog
-- [enum_data_safe](#enum_data_safe) — Data Safe
-- [enum_database_management](#enum_database_management) — Database Management
-- [enum_database_migration](#enum_database_migration) — Database Migration
-- [enum_database_tools](#enum_database_tools) — Database Tools
-- [enum_databases](#enum_databases) — Databases (Autonomous DB / DB Systems)
-- [enum_dataflow](#enum_dataflow) — Data Flow
-- [enum_dataintegration](#enum_dataintegration) — Data Integration
-- [enum_datascience](#enum_datascience) — Data Science
-- [enum_dbmulticloud](#enum_dbmulticloud) — DB Multicloud
-- [enum_delegate_access_control](#enum_delegate_access_control) — Delegate Access Control
-- [enum_desktops](#enum_desktops) — Desktops (Secure Desktops)
-- [enum_devops](#enum_devops) — DevOps
-- [enum_dns](#enum_dns) — DNS
-- [enum_email](#enum_email) — Email Delivery
-- [enum_events](#enum_events) — Events
-- [enum_filestorage](#enum_filestorage) — File Storage
-- [enum_functions](#enum_functions) — Functions
-- [enum_fusion_apps](#enum_fusion_apps) — Fusion Applications
-- [enum_generative_ai](#enum_generative_ai) — Generative AI
-- [enum_generative_ai_agent](#enum_generative_ai_agent) — Generative AI Agents
-- [enum_goldengate](#enum_goldengate) — GoldenGate
-- [enum_governance_rules](#enum_governance_rules) — Governance Rules
-- [enum_healthchecks](#enum_healthchecks) — Health Checks
-- [enum_identity](#enum_identity) — Identity & IAM (users/groups/dynamic groups/domains)
-- [enum_integration](#enum_integration) — Integration Cloud (OIC)
-- [enum_iot](#enum_iot) — IoT
-- [enum_kubernetes](#enum_kubernetes) — Kubernetes (OKE)
-- [enum_loadbalancer](#enum_loadbalancer) — Load Balancer
-- [enum_lockbox](#enum_lockbox) — Lockbox
-- [enum_logs](#enum_logs) — Logging
-- [enum_managedkafka](#enum_managedkafka) — Managed Kafka (Streaming Kafka)
-- [enum_management_agent](#enum_management_agent) — Management Agent
-- [enum_monitoring](#enum_monitoring) — Monitoring
-- [enum_mysql](#enum_mysql) — MySQL HeatWave
-- [enum_network_load_balancers](#enum_network_load_balancers) — Network Load Balancers
-- [enum_networkfirewall](#enum_networkfirewall) — Network Firewall
-- [enum_nosql](#enum_nosql) — NoSQL Database
-- [enum_notifications](#enum_notifications) — Notifications
-- [enum_objectstorage](#enum_objectstorage) — Object Storage
-- [enum_ocvp](#enum_ocvp) — VMware Solution (OCVP)
-- [enum_oda](#enum_oda) — Digital Assistant
-- [enum_opensearch](#enum_opensearch) — OpenSearch
-- [enum_operator_access_control](#enum_operator_access_control) — Operator Access Control
-- [enum_os_management_hub](#enum_os_management_hub) — OS Management Hub
-- [enum_postgresql](#enum_postgresql) — PostgreSQL
-- [enum_queue](#enum_queue) — Queue
-- [enum_redis](#enum_redis) — Cache (Redis)
-- [enum_regions](#enum_regions) — Region Subscriptions
-- [enum_resource_schedules](#enum_resource_schedules) — Resource Scheduler
-- [enum_resource_search](#enum_resource_search) — Resource Search
-- [enum_resourcemanager](#enum_resourcemanager) — Resource Manager (Terraform stacks)
-- [enum_service_connector](#enum_service_connector) — Service Connector Hub
-- [enum_streaming](#enum_streaming) — Streaming
-- [enum_tagging](#enum_tagging) — Tagging
-- [enum_tenant_manager](#enum_tenant_manager) — Tenant Manager
-- [enum_vault](#enum_vault) — Vault (KMS / Secrets)
-- [enum_visual_builder](#enum_visual_builder) — Visual Builder
-- [enum_vulnerability_scanning](#enum_vulnerability_scanning) — Vulnerability Scanning
-- [enum_waas](#enum_waas) — WAAS (legacy WAF/edge)
-- [enum_waf](#enum_waf) — WAF
-- [enum_wlms](#enum_wlms) — WebLogic Management
+- [enum_ai_language](#user-content-enum_ai_language) — AI Language
+- [enum_analytics](#user-content-enum_analytics) — Analytics Cloud
+- [enum_apiaccesscontrol](#user-content-enum_apiaccesscontrol) — Privileged API Access Control
+- [enum_apigateway](#user-content-enum_apigateway) — API Gateway
+- [enum_artifactregistry](#user-content-enum_artifactregistry) — Artifact Registry
+- [enum_audit](#user-content-enum_audit) — Audit
+- [enum_autoscaling](#user-content-enum_autoscaling) — Autoscaling
+- [enum_bastion](#user-content-enum_bastion) — Bastion
+- [enum_bds](#user-content-enum_bds) — Big Data Service
+- [enum_blockchain](#user-content-enum_blockchain) — Blockchain Platform
+- [enum_certificates](#user-content-enum_certificates) — Certificates
+- [enum_cloud_bridge](#user-content-enum_cloud_bridge) — Cloud Bridge
+- [enum_cloud_migrations](#user-content-enum_cloud_migrations) — Cloud Migrations
+- [enum_cloudguard](#user-content-enum_cloudguard) — Cloud Guard
+- [enum_comp](#user-content-enum_comp) — Compartments
+- [enum_container_instances](#user-content-enum_container_instances) — Container Instances
+- [enum_containerregistry](#user-content-enum_containerregistry) — Container Registry (OCIR)
+- [enum_core_block_storage](#user-content-enum_core_block_storage) — Block Storage
+- [enum_core_compute](#user-content-enum_core_compute) — Compute
+- [enum_core_network](#user-content-enum_core_network) — Core Networking (VCN/Subnet/NSG)
+- [enum_data_catalog](#user-content-enum_data_catalog) — Data Catalog
+- [enum_data_safe](#user-content-enum_data_safe) — Data Safe
+- [enum_database_management](#user-content-enum_database_management) — Database Management
+- [enum_database_migration](#user-content-enum_database_migration) — Database Migration
+- [enum_database_tools](#user-content-enum_database_tools) — Database Tools
+- [enum_databases](#user-content-enum_databases) — Databases (Autonomous DB / DB Systems)
+- [enum_dataflow](#user-content-enum_dataflow) — Data Flow
+- [enum_dataintegration](#user-content-enum_dataintegration) — Data Integration
+- [enum_datascience](#user-content-enum_datascience) — Data Science
+- [enum_dbmulticloud](#user-content-enum_dbmulticloud) — DB Multicloud
+- [enum_delegate_access_control](#user-content-enum_delegate_access_control) — Delegate Access Control
+- [enum_desktops](#user-content-enum_desktops) — Desktops (Secure Desktops)
+- [enum_devops](#user-content-enum_devops) — DevOps
+- [enum_dns](#user-content-enum_dns) — DNS
+- [enum_email](#user-content-enum_email) — Email Delivery
+- [enum_events](#user-content-enum_events) — Events
+- [enum_filestorage](#user-content-enum_filestorage) — File Storage
+- [enum_functions](#user-content-enum_functions) — Functions
+- [enum_fusion_apps](#user-content-enum_fusion_apps) — Fusion Applications
+- [enum_generative_ai](#user-content-enum_generative_ai) — Generative AI
+- [enum_generative_ai_agent](#user-content-enum_generative_ai_agent) — Generative AI Agents
+- [enum_goldengate](#user-content-enum_goldengate) — GoldenGate
+- [enum_governance_rules](#user-content-enum_governance_rules) — Governance Rules
+- [enum_healthchecks](#user-content-enum_healthchecks) — Health Checks
+- [enum_identity](#user-content-enum_identity) — Identity & IAM (users/groups/dynamic groups/domains)
+- [enum_integration](#user-content-enum_integration) — Integration Cloud (OIC)
+- [enum_iot](#user-content-enum_iot) — IoT
+- [enum_kubernetes](#user-content-enum_kubernetes) — Kubernetes (OKE)
+- [enum_loadbalancer](#user-content-enum_loadbalancer) — Load Balancer
+- [enum_lockbox](#user-content-enum_lockbox) — Lockbox
+- [enum_logs](#user-content-enum_logs) — Logging
+- [enum_managedkafka](#user-content-enum_managedkafka) — Managed Kafka (Streaming Kafka)
+- [enum_management_agent](#user-content-enum_management_agent) — Management Agent
+- [enum_monitoring](#user-content-enum_monitoring) — Monitoring
+- [enum_mysql](#user-content-enum_mysql) — MySQL HeatWave
+- [enum_network_load_balancers](#user-content-enum_network_load_balancers) — Network Load Balancers
+- [enum_networkfirewall](#user-content-enum_networkfirewall) — Network Firewall
+- [enum_nosql](#user-content-enum_nosql) — NoSQL Database
+- [enum_notifications](#user-content-enum_notifications) — Notifications
+- [enum_objectstorage](#user-content-enum_objectstorage) — Object Storage
+- [enum_ocvp](#user-content-enum_ocvp) — VMware Solution (OCVP)
+- [enum_oda](#user-content-enum_oda) — Digital Assistant
+- [enum_opensearch](#user-content-enum_opensearch) — OpenSearch
+- [enum_operator_access_control](#user-content-enum_operator_access_control) — Operator Access Control
+- [enum_os_management_hub](#user-content-enum_os_management_hub) — OS Management Hub
+- [enum_postgresql](#user-content-enum_postgresql) — PostgreSQL
+- [enum_queue](#user-content-enum_queue) — Queue
+- [enum_redis](#user-content-enum_redis) — Cache (Redis)
+- [enum_regions](#user-content-enum_regions) — Region Subscriptions
+- [enum_resource_schedules](#user-content-enum_resource_schedules) — Resource Scheduler
+- [enum_resource_search](#user-content-enum_resource_search) — Resource Search
+- [enum_resourcemanager](#user-content-enum_resourcemanager) — Resource Manager (Terraform stacks)
+- [enum_service_connector](#user-content-enum_service_connector) — Service Connector Hub
+- [enum_streaming](#user-content-enum_streaming) — Streaming
+- [enum_tagging](#user-content-enum_tagging) — Tagging
+- [enum_tenant_manager](#user-content-enum_tenant_manager) — Tenant Manager
+- [enum_vault](#user-content-enum_vault) — Vault (KMS / Secrets)
+- [enum_visual_builder](#user-content-enum_visual_builder) — Visual Builder
+- [enum_vulnerability_scanning](#user-content-enum_vulnerability_scanning) — Vulnerability Scanning
+- [enum_waas](#user-content-enum_waas) — WAAS (legacy WAF/edge)
+- [enum_waf](#user-content-enum_waf) — WAF
+- [enum_wlms](#user-content-enum_wlms) — WebLogic Management
 
 ---
 
 ## Additional Modules
 
-The following sections document each additional enumeration module. Every module also accepts the [Shared Flags](#shared-flags-all-enum-modules) (`--regions`, `--wide`).
+The following sections document each additional enumeration module. Every module also accepts the [Shared Flags](#user-content-shared-flags-all-enum-modules) (`--regions`, `--wide`).
 
 ---
 
@@ -1479,19 +1479,19 @@ See [Downloads to Disk](Downloads-to-Disk) for output-path layout and size-limit
 
 | Module | `enum_all` Token(s) | What's Downloaded |
 | --- | --- | --- |
-| [`enum_apigateway`](#enum-apigateway) | `api_content`, `api_specs`, `sdks` | **metadata**<br>• API content blobs<br>• Deployment specs<br>**content**<br>• SDK artifact archives (zip/tar) |
-| [`enum_artifactregistry`](#enum-artifactregistry) | `artifacts` | **content**<br>• Generic artifact binaries (latest-per-path by default; `--all` for all versions) |
-| [`enum_certificates`](#enum-certificates) | `certificate_bundles` | **content**<br>• PEM bundle: leaf cert + chain + private key (where export is permitted) |
-| [`enum_container_instances`](#enum-container-instances) | `container_env` | **metadata**<br>• Env vars + command/args for every container in each instance |
-| [`enum_core_compute`](#enum-core-compute) | `compute` | **metadata**<br>• Instance user-data / cloud-init<br>• Additional instance metadata<br>• Run-command history + per-execution output |
-| [`enum_dataflow`](#enum-dataflow) | `dataflow_scripts` | **content**<br>• Application driver script<br>• Dependency bundle archive (resolves `oci://` URIs) |
-| [`enum_datascience`](#enum-datascience) | `datascience_artifacts` | **content**<br>• Model artifact ZIPs<br>• Job artifact ZIPs |
-| [`enum_devops`](#enum-devops) | `devops_pipeline_config` | **metadata**<br>• Build pipeline parameter configs<br>• Deploy pipeline parameter configs<br>• **Not** code repositories (see note above) |
-| [`enum_functions`](#enum-functions) | `function_config` | **metadata**<br>• Application config JSON<br>• Per-function config JSON (developer-set env vars/settings) |
-| [`enum_iot`](#enum-iot) | `iot_models`, `iot_instances` | **content**<br>• Digital twin model specs<br>• Digital twin instance content |
-| [`enum_objectstorage`](#enum-objectstorage) | `buckets`, `objects`, `blobs`, `object_storage` | **content**<br>• Raw bytes of all enumerated objects (mirrors original bucket path hierarchy) |
-| [`enum_resourcemanager`](#enum-resourcemanager) | `orm_jobs`, `orm_templates`, `orm_variables` | **metadata**<br>• Job logs + config ZIP + state<br>**content**<br>• Stack Terraform config ZIP + state JSON<br>• Template config ZIP + logo |
-| [`enum_vault`](#enum-vault) | `vault_secrets` | **content**<br>• Plaintext secret values (requires permission to read secret bundles; equivalent to `--dump`) |
+| [`enum_apigateway`](#user-content-enum-apigateway) | `api_content`, `api_specs`, `sdks` | **metadata**<br>• API content blobs<br>• Deployment specs<br>**content**<br>• SDK artifact archives (zip/tar) |
+| [`enum_artifactregistry`](#user-content-enum-artifactregistry) | `artifacts` | **content**<br>• Generic artifact binaries (latest-per-path by default; `--all` for all versions) |
+| [`enum_certificates`](#user-content-enum-certificates) | `certificate_bundles` | **content**<br>• PEM bundle: leaf cert + chain + private key (where export is permitted) |
+| [`enum_container_instances`](#user-content-enum-container-instances) | `container_env` | **metadata**<br>• Env vars + command/args for every container in each instance |
+| [`enum_core_compute`](#user-content-enum-core-compute) | `compute` | **metadata**<br>• Instance user-data / cloud-init<br>• Additional instance metadata<br>• Run-command history + per-execution output |
+| [`enum_dataflow`](#user-content-enum-dataflow) | `dataflow_scripts` | **content**<br>• Application driver script<br>• Dependency bundle archive (resolves `oci://` URIs) |
+| [`enum_datascience`](#user-content-enum-datascience) | `datascience_artifacts` | **content**<br>• Model artifact ZIPs<br>• Job artifact ZIPs |
+| [`enum_devops`](#user-content-enum-devops) | `devops_pipeline_config` | **metadata**<br>• Build pipeline parameter configs<br>• Deploy pipeline parameter configs<br>• **Not** code repositories (see note above) |
+| [`enum_functions`](#user-content-enum-functions) | `function_config` | **metadata**<br>• Application config JSON<br>• Per-function config JSON (developer-set env vars/settings) |
+| [`enum_iot`](#user-content-enum-iot) | `iot_models`, `iot_instances` | **content**<br>• Digital twin model specs<br>• Digital twin instance content |
+| [`enum_objectstorage`](#user-content-enum-objectstorage) | `buckets`, `objects`, `blobs`, `object_storage` | **content**<br>• Raw bytes of all enumerated objects (mirrors original bucket path hierarchy) |
+| [`enum_resourcemanager`](#user-content-enum-resourcemanager) | `orm_jobs`, `orm_templates`, `orm_variables` | **metadata**<br>• Job logs + config ZIP + state<br>**content**<br>• Stack Terraform config ZIP + state JSON<br>• Template config ZIP + logo |
+| [`enum_vault`](#user-content-enum-vault) | `vault_secrets` | **content**<br>• Plaintext secret values (requires permission to read secret bundles; equivalent to `--dump`) |
 
 ---
 

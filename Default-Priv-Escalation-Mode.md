@@ -2,41 +2,41 @@
 
 ## Table of Contents
 
-- [IAM Allow-Rule Playbook](#iam-allow-rule-playbook)
-  - [Verb Priv Escalation](#verb-priv-escalation)
-    - [OCI_MANAGE (Broad Manage on Critical Resources)](#oci_manage-broad-manage-on-critical-resources)
-  - [Implied Edges Not Graphed](#implied-edges-not-graphed)
-    - [OCI_CREATE_USER_API_KEY (API Creation on 'Me')](#oci_create_user_api_key-api-creation-on-me)
-  - [Single Permission Priv Escalation](#single-permission-priv-escalation)
-    - [OCI_CREATE_USER](#oci_create_user)
-    - [OCI_CAN_CREATE_POLICY (OCI_POLICY_CAN_GRANT_ALL_RESOURCES)](#oci_can_create_policy-oci_policy_can_grant_all_resources)
-    - [OCI_UPDATE_POLICY (OCI_UPDATED_ACCESS_TO_ALL_RESOURCES)](#oci_update_policy-oci_updated_access_to_all_resources)
-    - [OCI_UPDATE_DYNAMIC_GROUP_RULES](#oci_update_dynamic_group_rules)
-    - [OCI_CREATE_INSTANCE_AGENT_COMMAND (OCI_RUN_COMMAND)](#oci_create_instance_agent_command-oci_run_command)
-  - [RPST Extraction (Workload Injection)](#rpst-extraction-workload-injection)
-    - [GENERATE_RPST](#generate_rpst)
-  - [Multiple Permission Priv Escalation](#multiple-permission-priv-escalation)
-    - [OCI_ADD_SELF_TO_GROUP](#oci_add_self_to_group)
-    - [OCI_CREATE_USER_API_KEY](#oci_create_user_api_key)
-    - [OCI_CREATE_INSTANCE (INSTANCE_CAN_JOIN_DG)](#oci_create_instance-instance_can_join_dg)
-  - [Single Permission Content Access](#single-permission-content-access)
-    - [OCI_DUMP_SECRETS](#oci_dump_secrets)
-    - [OCI_READ_RUN_INPUT](#oci_read_run_input)
-    - [OCI_READ_RUN_OUTPUT](#oci_read_run_output)
-  - [Tag Control](#tag-control)
-    - [OCI_USE_TAG_NAMESPACE](#oci_use_tag_namespace)
-- [Identity Domain IDCS Role Playbook](#identity-domain-idcs-role-playbook)
-  - [Granular Role Capabilities](#granular-role-capabilities)
-    - [IDD_CREATE_USER](#idd_create_user)
-    - [IDD_ADD_SELF_TO_GROUP](#idd_add_self_to_group)
-  - [Specific Role Edges](#specific-role-edges)
-    - [IDD_IDENTITY_ADMIN_USER](#idd_identity_admin_user)
-    - [IDD_USER_ADMIN](#idd_user_admin)
-    - [IDD_USER_MANAGER](#idd_user_manager)
-- [Custom Allowlist Authoring](#custom-allowlist-authoring)
-  - [Single Permission Edge](#single-permission-edge)
-  - [Multiple Permission Edge](#multiple-permission-edge)
-  - [Validation Workflow](#validation-workflow)
+- [IAM Allow-Rule Playbook](#user-content-iam-allow-rule-playbook)
+  - [Verb Priv Escalation](#user-content-verb-priv-escalation)
+    - [OCI_MANAGE (Broad Manage on Critical Resources)](#user-content-oci_manage-broad-manage-on-critical-resources)
+  - [Implied Edges Not Graphed](#user-content-implied-edges-not-graphed)
+    - [OCI_CREATE_USER_API_KEY (API Creation on 'Me')](#user-content-oci_create_user_api_key-api-creation-on-me)
+  - [Single Permission Priv Escalation](#user-content-single-permission-priv-escalation)
+    - [OCI_CREATE_USER](#user-content-oci_create_user)
+    - [OCI_CAN_CREATE_POLICY (OCI_POLICY_CAN_GRANT_ALL_RESOURCES)](#user-content-oci_can_create_policy-oci_policy_can_grant_all_resources)
+    - [OCI_UPDATE_POLICY (OCI_UPDATED_ACCESS_TO_ALL_RESOURCES)](#user-content-oci_update_policy-oci_updated_access_to_all_resources)
+    - [OCI_UPDATE_DYNAMIC_GROUP_RULES](#user-content-oci_update_dynamic_group_rules)
+    - [OCI_CREATE_INSTANCE_AGENT_COMMAND (OCI_RUN_COMMAND)](#user-content-oci_create_instance_agent_command-oci_run_command)
+  - [RPST Extraction (Workload Injection)](#user-content-rpst-extraction-workload-injection)
+    - [GENERATE_RPST](#user-content-generate_rpst)
+  - [Multiple Permission Priv Escalation](#user-content-multiple-permission-priv-escalation)
+    - [OCI_ADD_SELF_TO_GROUP](#user-content-oci_add_self_to_group)
+    - [OCI_CREATE_USER_API_KEY](#user-content-oci_create_user_api_key)
+    - [OCI_CREATE_INSTANCE (INSTANCE_CAN_JOIN_DG)](#user-content-oci_create_instance-instance_can_join_dg)
+  - [Single Permission Content Access](#user-content-single-permission-content-access)
+    - [OCI_DUMP_SECRETS](#user-content-oci_dump_secrets)
+    - [OCI_READ_RUN_INPUT](#user-content-oci_read_run_input)
+    - [OCI_READ_RUN_OUTPUT](#user-content-oci_read_run_output)
+  - [Tag Control](#user-content-tag-control)
+    - [OCI_USE_TAG_NAMESPACE](#user-content-oci_use_tag_namespace)
+- [Identity Domain IDCS Role Playbook](#user-content-identity-domain-idcs-role-playbook)
+  - [Granular Role Capabilities](#user-content-granular-role-capabilities)
+    - [IDD_CREATE_USER](#user-content-idd_create_user)
+    - [IDD_ADD_SELF_TO_GROUP](#user-content-idd_add_self_to_group)
+  - [Specific Role Edges](#user-content-specific-role-edges)
+    - [IDD_IDENTITY_ADMIN_USER](#user-content-idd_identity_admin_user)
+    - [IDD_USER_ADMIN](#user-content-idd_user_admin)
+    - [IDD_USER_MANAGER](#user-content-idd_user_manager)
+- [Custom Allowlist Authoring](#user-content-custom-allowlist-authoring)
+  - [Single Permission Edge](#user-content-single-permission-edge)
+  - [Multiple Permission Edge](#user-content-multiple-permission-edge)
+  - [Validation Workflow](#user-content-validation-workflow)
 
 If you are new to OCI, complete [Getting Started](Getting-Started) before using this page.
 
@@ -55,7 +55,7 @@ Pick one path:
 2. You are validating if an edge should exist in OpenGraph:
    cross-check with [OpenGraph - Node/Edge Tables](OpenGraph-Node-Edge-Tables) first, then return here for operator workflow context.
 3. You are adding/updating allowlist edges:
-   use [Custom Allowlist Authoring](#custom-allowlist-authoring), then run your test gates from `tests/README.md`.
+   use [Custom Allowlist Authoring](#user-content-custom-allowlist-authoring), then run your test gates from `tests/README.md`.
 
 ## IAM Allow-Rule Playbook
 
@@ -475,7 +475,7 @@ Allow group 'StartingIdentityDomain'/'StartingGroup' to manage groups in compart
 **Operator Notes**
 1. This is a capability edge, not proof that membership was already changed.
 2. Destination can be the general group scope node (`groups@<loc>`) or specific `OCIGroup` targets if conditional policies resolved concrete groups.
-3. Identity Domain role-based group self-placement (`IDD_*_ADD_SELF_TO_GROUP`) remains documented under [Identity Domain IDCS Role Playbook](#identity-domain-idcs-role-playbook).
+3. Identity Domain role-based group self-placement (`IDD_*_ADD_SELF_TO_GROUP`) remains documented under [Identity Domain IDCS Role Playbook](#user-content-identity-domain-idcs-role-playbook).
 
 
 Example OCI IAM: Assume you are in the `StartingGroup` group in the `StartingIdentityDomain` identity domain in Compartment `test1234`. Assume a policy also exists on Compartment `test1234` as follows: `Allow group 'StartingIdentityDomain'/'StartingGroup' to {USER_UPDATE,GROUP_UPDATE} in compartment Test1234`. Observe how the user can add themselves to other groups. Note this would include groups in OTHER identity domains at the compartment or sub-compartment level although only one identity domain/compartment is shown here:

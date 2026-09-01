@@ -8,13 +8,13 @@ that set.
 
 ## Table of Contents
 
-- [Files You Edit](#files-you-edit)
-- [How Matching Works](#how-matching-works)
-- [Single-Permission Edge](#single-permission-edge)
-- [Multi-Permission Edge (Same Resource Token)](#multi-permission-edge-same-resource-token)
-- [Multi-Permission Bundle (Cross-Token AND)](#multi-permission-bundle-cross-token-and)
-- [Field Reference](#field-reference)
-- [Validation Workflow](#validation-workflow)
+- [Files You Edit](#user-content-files-you-edit)
+- [How Matching Works](#user-content-how-matching-works)
+- [Single-Permission Edge](#user-content-single-permission-edge)
+- [Multi-Permission Edge (Same Resource Token)](#user-content-multi-permission-edge-same-resource-token)
+- [Multi-Permission Bundle (Cross-Token AND)](#user-content-multi-permission-bundle-cross-token-and)
+- [Field Reference](#user-content-field-reference)
+- [Validation Workflow](#user-content-validation-workflow)
 
 ## Files You Edit
 

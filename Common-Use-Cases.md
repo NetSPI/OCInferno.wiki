@@ -12,16 +12,16 @@ This page covers the five core workflows most operators use, from broad enumerat
 > | `--resume <token>` | Resume an interrupted `--parallel-services` run from its ledger — only incomplete units re-run. Requires `--parallel-services N` on the same command. |
 > | `--list-tokens` | List available resume tokens for the current workspace and exit |
 >
-> See [Use Case 2](#use-case-2-multi-region-enumeration) for multi-region examples and [Use Case 5](#use-case-5-targeted-service-enumeration-with-downloads) for parallel + resume examples.
+> See [Use Case 2](#user-content-use-case-2-multi-region-enumeration) for multi-region examples and [Use Case 5](#user-content-use-case-5-targeted-service-enumeration-with-downloads) for parallel + resume examples.
 
 ## Table of Contents
 
-- [Use Case 1: Enumerate Everything Path](#use-case-1-enumerate-everything-path)
-- [Use Case 2: Multi-Region Enumeration](#use-case-2-multi-region-enumeration)
-- [Use Case 3: Enumerating Within an Identity Domain](#use-case-3-enumerating-within-an-identity-domain)
-- [Use Case 4: OpenGraph Attack-Path Analysis](#use-case-4-opengraph-attack-path-analysis)
-- [Use Case 5: Targeted Service Enumeration with Downloads](#use-case-5-targeted-service-enumeration-with-downloads)
-- [Use Case 6: Download DevOps Repositories](#use-case-6-download-devops-repositories)
+- [Use Case 1: Enumerate Everything Path](#user-content-use-case-1-enumerate-everything-path)
+- [Use Case 2: Multi-Region Enumeration](#user-content-use-case-2-multi-region-enumeration)
+- [Use Case 3: Enumerating Within an Identity Domain](#user-content-use-case-3-enumerating-within-an-identity-domain)
+- [Use Case 4: OpenGraph Attack-Path Analysis](#user-content-use-case-4-opengraph-attack-path-analysis)
+- [Use Case 5: Targeted Service Enumeration with Downloads](#user-content-use-case-5-targeted-service-enumeration-with-downloads)
+- [Use Case 6: Download DevOps Repositories](#user-content-use-case-6-download-devops-repositories)
 
 ## Use Case 1: Enumerate Everything Path
 
