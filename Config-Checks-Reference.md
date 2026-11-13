@@ -1,6 +1,21 @@
 # ConfigChecker - Static Config Checks
 
-Detailed reference for findings produced by `modules run process_config_check` (source: `modules/everything/utilities/config_audit.py`).
+> **Important — `process_config_check` is now a minimal, extensible example, not a
+> built-in scanner.** OCInferno's job is to **gather** data that could hold secrets or
+> be misconfigured (enumerate resources and download their user-supplied content to
+> disk); the **operator** reviews that content locally and decides what matters. The
+> module ships **one worked example auditor** (`ExamplePublicBucketAuditor` — flags
+> buckets with public access) plus the framework (`ConfigFinding` / `ServiceAuditor` /
+> `run_audit` / `print_audit_report`) and a documented "HOW TO ADD YOUR OWN CHECK"
+> guide in `modules/everything/utilities/config_audit.py`.
+>
+> The catalog below is a **reference library** of checks — the kind of logic you can
+> re-implement as your own `ServiceAuditor` for a given engagement. It does **not**
+> describe checks that ship today. To add one: subclass `ServiceAuditor`, read saved
+> rows with `self.get_rows("<table>")`, emit `self.finding(...)` for failures, and
+> register the class in `DEFAULT_SERVICE_AUDITORS`.
+
+Reference for the configuration-audit framework behind `modules run process_config_check` (source: `modules/everything/utilities/config_audit.py`).
 
 ## Table of Contents
 

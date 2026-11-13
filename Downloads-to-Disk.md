@@ -294,9 +294,17 @@ Common token mapping in `enum_all`:
 | `certificate_bundles` | `enum_certificates` | Certificate PEM bundles (chain + exportable private material) |
 | `dataflow_scripts` | `enum_dataflow` | Data Flow Spark/PySpark driver scripts + archives |
 | `datascience_artifacts` | `enum_datascience` | Data Science model + job artifact bundles |
+| `devops_repos` | `enum_devops` | DevOps code repository git clone |
+| `orm_variables` | `enum_resourcemanager` | Stack Terraform config (`tf_config.zip`) + variables |
+| `orm_jobs` | `enum_resourcemanager` | Job Terraform config + state (`tf_state.json`) |
+| `iot_models`, `iot_instances` | `enum_iot` | Digital-twin model spec / instance content |
 
-Current implementation note:
-- Some routed tokens are present for selector parity (`orm_variables`, `orm_jobs`, `iot_models`, `iot_instances`), but do not currently emit file artifacts in their module implementations.
+Not wired into `enum_all` tokens (run the module directly for these):
+- **BDS bootstrap script** — `modules run enum_bds --download` fetches the cluster
+  bootstrap script content from its `bootstrap_script_url`.
+- **Logging log content** — `modules run enum_logs --download` pulls log entries
+  (stdout/stderr) via the Logging Search API, with `--hours`, `--log-type`,
+  `--search`/`--cred-hunt`, and `--start-time`/`--end-time` filters.
 
 **Umbrella categories.** `--download`/`--not-downloads` also accept the category keywords `metadata` and
 `content` directly (composable with individual tokens, e.g. `--download metadata vault_secrets`):

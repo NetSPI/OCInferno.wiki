@@ -25,6 +25,7 @@ Use this page as the canonical index for the wiki.
 ## OpenGraph Workflows
 
 - [OpenGraph - Node/Edge Tables](OpenGraph-Node-Edge-Tables)
+- [OpenGraph - Attack-Path Analysis](OpenGraph-Attack-Path-Analysis) — text-based pathfinding over the exported JSON (no BloodHound needed)
 - [OpenGraph - Default Priv Escalation Mode](Default-Priv-Escalation-Mode)
 - [OpenGraph - Add Your Own Edges](OpenGraph-Add-Your-Own-Edges)
 - [OpenGraph - IAM Conditionals](IAM-Conditionals)

@@ -18,6 +18,7 @@
 ## OpenGraph
 
 - [OpenGraph - Node/Edge Tables](OpenGraph-Node-Edge-Tables)
+- [OpenGraph - Attack-Path Analysis](OpenGraph-Attack-Path-Analysis)
 - [OpenGraph - Default Priv Escalation Mode](Default-Priv-Escalation-Mode)
 - [OpenGraph - Add Your Own Edges](OpenGraph-Add-Your-Own-Edges)
 - [OpenGraph - IAM Conditionals](IAM-Conditionals)

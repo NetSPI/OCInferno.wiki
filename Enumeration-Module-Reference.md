@@ -25,6 +25,7 @@ modules see [Exploit-Module-Reference](Exploit-Module-Reference).
 - [enum_audit](#user-content-enum_audit) — Audit
 - [enum_autoscaling](#user-content-enum_autoscaling) — Autoscaling
 - [enum_bastion](#user-content-enum_bastion) — Bastion
+- [enum_batch](#user-content-enum_batch) — OCI Batch (jobs/tasks env vars + command + args)
 - [enum_bds](#user-content-enum_bds) — Big Data Service
 - [enum_blockchain](#user-content-enum_blockchain) — Blockchain Platform
 - [enum_certificates](#user-content-enum_certificates) — Certificates
@@ -269,6 +270,36 @@ modules run enum_bastion
 modules run enum_bastion --bastions --sessions
 ```
 
+<a id="enum-batch"></a>
+### `enum_batch`
+
+- **Service Group:** `Batch`
+- **Example Resources:** OCI Batch jobs, tasks, task environments, and job pools.
+- **Category:** `Enumeration`
+- **Module Path:** `modules.batch.enumeration.enum_batch`
+- **Author:** OCInferno
+- **What It Does:** Enumerate OCI Batch. Tasks and jobs carry user-supplied container config — `environment_variables`, `command`, and `arguments` — returned in plaintext (the same credential-bearing surface as Functions and Container Instances). Task environments carry the container `image_url` / `working_directory`.
+
+**Supported Flags**
+
+| Flag(s) | Description | Details |
+| --- | --- | --- |
+| `--jobs` | Enumerate batch jobs (env vars populated on `--get`) | component |
+| `--tasks` | Enumerate batch tasks (env vars + command + arguments) | component |
+| `--task-environments` | Enumerate batch task environments | component |
+| `--job-pools` | Enumerate batch job pools | component |
+
+**Example Module Commands**
+
+```bash
+# TLDR: Enumerate all Batch components.
+modules run enum_batch
+# TLDR: Tasks with full container spec (env/command/args).
+modules run enum_batch --tasks
+# TLDR: Jobs with environment_variables enriched via GET.
+modules run enum_batch --jobs --get
+```
+
 <a id="enum-bds"></a>
 ### `enum_bds`
 
@@ -284,6 +315,7 @@ modules run enum_bastion --bastions --sessions
 | Flag(s) | Description | Details |
 | --- | --- | --- |
 | `--bds-instances` | Enumerate BDS (Hadoop/Spark) instances | action=store_true |
+| `--download` | Download each cluster's bootstrap script content from its `bootstrap_script_url` (populated on `--get`) | action=store_true |
 
 **Example Module Commands**
 
@@ -292,6 +324,8 @@ modules run enum_bastion --bastions --sessions
 modules run enum_bds
 # TLDR: Enumerate BDS instances explicitly.
 modules run enum_bds --bds-instances
+# TLDR: Enrich via GET and download bootstrap scripts.
+modules run enum_bds --get --download
 ```
 
 <a id="enum-cloud-bridge"></a>
@@ -2215,6 +2249,9 @@ modules run enum_functions
 | `--idd-api-keys` | Enumerate identity domain API keys | action=store_true |
 | `--idd-auth-tokens` | Enumerate identity domain auth tokens | action=store_true |
 | `--idd-grants` | Enumerate identity domain grants | action=store_true |
+| `--idd-customer-secret-keys` | Enumerate identity domain Customer Secret Keys (S3-compatible, non-expiring access keys) | action=store_true |
+| `--idd-identity-providers` | Enumerate identity domain external Identity Providers (inbound SAML/OIDC user-SSO federation) | action=store_true |
+| `--idd-identity-propagation-trusts` | Enumerate identity domain Identity Propagation Trusts (workload OIDC/JWT token exchange, e.g. GitHub Actions). Flags trusts with no `client_claim_values` restriction. | action=store_true |
 | `--idd-password-policies` | Enumerate identity domain password policies | action=store_true |
 | `--idd-mfa-settings` | Enumerate identity domain MFA / authentication factor settings | action=store_true |
 | `--idd`, `--idd-only` | (principals) Enumerate IDD principals only | action=store_true |
@@ -2342,14 +2379,24 @@ modules run enum_kubernetes --virtual-node-pools --vnp-ids <vnp_ocid_1>,<vnp_oci
 | Flag(s) | Description | Details |
 | --- | --- | --- |
 | `--logs` | List logs for each log group | action=store_true |
+| `--download` | Download log content (entries/stdout) via the Logging Search API. Implies `--logs`. | action=store_true |
+| `--hours N` | Lookback window for `--download` (default 24) | int |
+| `--start-time`, `--end-time` | Absolute ISO8601 window (overrides `--hours`) | str |
+| `--log-type TYPE` | Only download logs of this type (e.g. `CUSTOM` for app/workload stdout, `SERVICE` for OCI service logs) | str |
+| `--log-group-name SUBSTR` | Only enumerate/download logs from groups whose name contains SUBSTR | str |
+| `--search TEXT` | Only keep entries whose text contains TEXT (case-insensitive) | str |
+| `--cred-hunt` | Preset `--search` for common credential keywords (password, secret, token, api_key, private_key, …) | action=store_true |
+| `--download-timeout SECS` | Per-log wall-clock cap (0 = unlimited) | int |
 
 **Example Module Commands**
 
 ```bash
 # TLDR: Run targeted enumeration.
 modules run enum_logs --logs
-# TLDR: Run module with default scope.
-modules run enum_logs
+# TLDR: Download user-supplied (CUSTOM) log content from the last 72h.
+modules run enum_logs --download --log-type CUSTOM --hours 72
+# TLDR: Credential-hunt — keep only entries matching cred keywords.
+modules run enum_logs --download --cred-hunt --hours 48
 ```
 
 <a id="enum-managedkafka"></a>
