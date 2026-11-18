@@ -348,6 +348,23 @@ modules run enum_objectstorage --objects --download
 modules run enum_apigateway --apis --sdks --download
 ```
 
+Re-download from the DB (no live enumeration API calls):
+
+```bash
+# Re-download everything that was previously enumerated
+modules run process_download_cached --download
+
+# Re-download only Object Storage and Vault secrets
+modules run process_download_cached --download buckets vault_secrets
+
+# Re-download the "content" category but skip vault secrets
+modules run process_download_cached --download content --not-downloads vault_secrets
+```
+
+> `process_download_cached` reads resource rows already in the workspace DB and runs download
+> handlers against them — no `List*` API calls are made. Run `enum_all` (or a per-service module)
+> first to populate the DB, then use this module to recover byte content without re-scanning.
+
 ## Troubleshooting
 
 - No downloaded files:

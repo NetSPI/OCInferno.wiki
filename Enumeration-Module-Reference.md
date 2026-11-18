@@ -2226,7 +2226,7 @@ modules run enum_functions
 ### `enum_identity`
 
 - **Service Group:** `IdentityClient`
-- **Example Resources:** Identity domains, users/groups/dynamic groups, IAM policies, app roles, grants, credentials.
+- **Example Resources:** Identity domains, users/groups/dynamic groups, IAM policies, app roles, grants, credentials, sign-on policies, policy rules, network perimeters.
 - **Category:** `Enumeration`
 - **Module Path:** `modules.identityclient.enumeration.enum_identity`
 - **Author:** Scott (@WebbinRoot)
@@ -2248,12 +2248,17 @@ modules run enum_functions
 | `--idd-app-roles` | Enumerate identity domain app roles | action=store_true |
 | `--idd-api-keys` | Enumerate identity domain API keys | action=store_true |
 | `--idd-auth-tokens` | Enumerate identity domain auth tokens | action=store_true |
-| `--idd-grants` | Enumerate identity domain grants | action=store_true |
 | `--idd-customer-secret-keys` | Enumerate identity domain Customer Secret Keys (S3-compatible, non-expiring access keys) | action=store_true |
+| `--idd-db-credentials` | Enumerate identity domain per-user database credentials (database passwords) | action=store_true |
+| `--idd-smtp-credentials` | Enumerate identity domain per-user SMTP credentials | action=store_true |
 | `--idd-identity-providers` | Enumerate identity domain external Identity Providers (inbound SAML/OIDC user-SSO federation) | action=store_true |
 | `--idd-identity-propagation-trusts` | Enumerate identity domain Identity Propagation Trusts (workload OIDC/JWT token exchange, e.g. GitHub Actions). Flags trusts with no `client_claim_values` restriction. | action=store_true |
+| `--idd-grants` | Enumerate identity domain grants | action=store_true |
 | `--idd-password-policies` | Enumerate identity domain password policies | action=store_true |
 | `--idd-mfa-settings` | Enumerate identity domain MFA / authentication factor settings | action=store_true |
+| `--idd-sign-on-policies` | Enumerate identity domain sign-on policies (which domains/users are required to MFA, session duration, network perimeter restrictions) | action=store_true |
+| `--idd-rules` | Enumerate identity domain policy rules — the actual conditions and actions (effect, allowed factors, 2FA frequency) referenced by sign-on policies | action=store_true |
+| `--idd-network-perimeters` | Enumerate identity domain network perimeters (named IP allowlists referenced by sign-on policy rules) | action=store_true |
 | `--idd`, `--idd-only` | (principals) Enumerate IDD principals only | action=store_true |
 | `--classic`, `--classic-only` | (principals) Enumerate classic principals only | action=store_true |
 | `--users` / `--groups` / `--dynamic-groups` / `--memberships` | (principals) Include these principal kinds | action=store_true |
@@ -2281,6 +2286,12 @@ modules run enum_identity --domain-urls https://idcs-xxxx.identity.oraclecloud.c
 
 # Supply IDD endpoints and save them to the DB for future runs
 modules run enum_identity --domain-urls https://idcs-xxxx.identity.oraclecloud.com --save-domains
+
+# Enumerate sign-on policies, their rules, and network perimeters
+modules run enum_identity --idd-sign-on-policies --idd-rules --idd-network-perimeters
+
+# Full IDD credential/policy sweep
+modules run enum_identity --idd-api-keys --idd-auth-tokens --idd-customer-secret-keys --idd-db-credentials --idd-smtp-credentials --idd-password-policies --idd-mfa-settings --idd-sign-on-policies --idd-rules --idd-network-perimeters
 ```
 
 <a id="enum-iot"></a>

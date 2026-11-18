@@ -65,7 +65,7 @@ Quick logic interpretation (for the Detection Logic bullets):
 
 ## Coverage Summary
 
-Total implemented finding types: **145** across **65** services.
+Total reference finding types: **145** across **65** services. (These are example/reference patterns — see the banner above. The only check that ships out of the box today is the `ExamplePublicBucketAuditor`.)
 
 | Service | Critical | High | Medium | Low | Info | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

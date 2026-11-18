@@ -15,6 +15,7 @@ live in [Exploit-Module-Reference](Exploit-Module-Reference).
   - [enum_all](#enum-all)
   - [process_config_check](#process-config-check)
   - [process_network_resources](#process-network-resources)
+  - [process_download_cached](#process-download-cached)
 - [OpenGraph Modules](#opengraph-modules)
   - [process_oracle_cloud_hound_data](#process-oracle-cloud-hound-data)
   - [process_og_node_color_images](#process-og-node-color-images)
@@ -155,7 +156,7 @@ modules run enum_all --comp --network-resources
 | --- | --- | --- |
 | `--json-out` | Write findings JSON to a file path. |  |
 | `--quiet` | Do not print report (still stores on session). | action=store_true |
-| `--services` | Comma-separated services to audit (default: all 65 -- see the [Config Checks Reference](Config-Checks-Reference) coverage table for the full current list, or run `process_config_check --help` which prints it dynamically from the live service-auditor registry). Example: `api_gateway,networking,object_storage` |  |
+| `--services` | Comma-separated services to audit (default: all registered auditors — see the [Config Checks Reference](Config-Checks-Reference) for the reference catalog, or run `process_config_check --help` which prints the live registry). Example: `object_storage` |  |
 
 **Example Module Commands**
 
@@ -212,6 +213,45 @@ modules run process_network_resources --no-inventory
 
 # Denormalize: security lists only
 modules run process_network_resources --no-inventory --no-route-tables
+```
+
+<a id="process-download-cached"></a>
+### `process_download_cached`
+
+- **Service Group:** `AllCoverage`
+- **Example Resources:** Object-storage objects, vault secrets, API specs, function configs, compute metadata, DevOps repos, artifacts, IoT models — whatever was enumerated and saved.
+- **Category:** `Process`
+- **Module Path:** `modules.everything.processing.process_download_cached`
+- **Author:** OCInferno
+- **What It Does:** Re-download content using rows already in the workspace DB — no live list/enumeration API calls. Accepts the same `--download` / `--not-downloads` token system as `enum_all`. Use this when you want to retrieve byte content from resources you already enumerated without re-scanning the cloud.
+
+**Get/Download Notes**
+
+- Requires that the target resource rows already exist in the DB (run `enum_all` or a per-service module first).
+- Uses the same download tokens and categories as `enum_all` — see `enum_all --help` for the full token list.
+
+**Supported Flags**
+
+| Flag(s) | Description | Details |
+| --- | --- | --- |
+| `--download [tokens...]` | Download categories/tokens (space- or comma-separated). `--download` alone downloads everything. `--download content` selects the heavy category (objects, vault, artifacts, certs, …). `--download metadata` selects the light category (compute, functions, devops, …). Individual tokens: `buckets`, `objects`, `vault_secrets`, `artifacts`, `api_specs`, `orm_variables`, `iot_models`, etc. | nargs=* |
+| `--not-downloads [tokens...]` | Exclude specific categories/tokens (composable with `--download`). | nargs=* |
+| `--download-timeout SECS` | Per-service wall-clock cap (0 = unlimited). | type=int; default=0 |
+
+**Example Module Commands**
+
+```bash
+# Re-download everything that was previously enumerated
+modules run process_download_cached --download
+
+# Re-download only Object Storage objects and Vault secrets
+modules run process_download_cached --download buckets vault_secrets
+
+# Re-download the "content" category but skip vault secrets
+modules run process_download_cached --download content --not-downloads vault_secrets
+
+# Re-download compute metadata and DevOps pipeline configs
+modules run process_download_cached --download compute devops_pipeline_config
 ```
 
 ---
