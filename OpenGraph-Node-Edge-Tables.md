@@ -7,8 +7,10 @@ Table-only reference for OpenGraph node and edge definitions.
 | Edge Type | Meaning | Implies | Impact | Typical Source -> Destination | Emitted By |
 | --- | --- | --- | --- | --- | --- |
 | `APP_ROLE_GRANTED` | Principal has an IDD app role grant. | Principal is an app-role assignee and IDD escalation entrypoint. | Medium: prerequisite edge for follow-on IDD privilege paths. | `Principal -> OCIIDDAppRole` | `identity_domain_graph_builder` |
+| `CROSS_TENANT_ADMITS` | Destination-tenancy `Admit` statement accepts an external (source) tenancy's group into a capability in this tenancy. | The admitted group gains the stated access **only if** the source tenancy also has a matching `HAS_ENDORSE` — both sides of the cross-tenancy pair are required (confirmed live). The statement node is linked to resources like any `Allow`, so paths chain `external -> stmt -> resource`. | High: cross-tenancy access path, conditional on the paired endorse. | `OCIExternalTenancy -> OCIPolicyStatement` | `iam_policy_base_relation_graph_builder` |
 | `FAMILY_INCLUDES` | Resource family contains member resource scope token. | Family-level statements cover each member token scope. | Low: scope-model expansion context. | `OCIResourceFamily -> OCIResourceGroup` | `resource_scope_graph_builder` |
 | `GENERATE_RPST` | Principal can modify or launch a resource-type workload to steal its Resource Principal Session Token (RPST) at runtime. | At next invocation/run, the workload's resource-principal RPST is exfiltrated and can be loaded into OCInferno as a credential. Covers multiple compute/serverless/data service types depending on the matched resource token: Functions (inject code), DevOps Build/Deploy pipelines (inject build stage), Data Flow (submit custom run), Container Instances (launch with custom image), Data Science (job run/notebook/pipeline/model deployment), OKE (schedule pod, call proxymux), Compute Instance (cloud-init), Big Data Service (bootstrapScriptUrl), Data Integration (REST task), Autonomous DB (DBMS_CLOUD_ADMIN), MySQL HeatWave, OIC, GoldenGate. | Critical: RPST grants the same IAM permissions as the resource's dynamic-group memberships — equivalent to impersonating a compute workload identity within the policy scope. | `OCIPolicyStatement -> target resource node (OCIFunctionFunction, OCIDevOpsBuildPipeline, OCIDevOpsDeployPipeline, OCIDataFlowRun, OCIContainerInstance, OCIDataScienceJobRun, OCIDataScienceNotebookSession, OCIDataSciencePipelineRun, OCIDataScienceModelDeployment, OCIKubernetesCluster, OCIComputeInstance, OCIBigDataInstance, OCIDataIntegrationWorkspace, and scope-only targets for ADB/MySQL/OIC/GoldenGate)` | `iam_policy_base_relation_graph_builder` (via `ALLOW_RULE_DEFS`) |
+| `HAS_ENDORSE` | Source-tenancy `Endorse` statement endorses a group to act into another tenancy. | The group can exercise the endorsed capability in the destination tenancy **only if** that tenancy has a matching `CROSS_TENANT_ADMITS` — both sides required. Targets the shared `OCIExternalTenancy` join node that the admit side then connects onward from. | High: cross-tenancy escalation path, conditional on the paired admit. | `OCIGroup -> OCIExternalTenancy` | `iam_policy_base_relation_graph_builder` |
 | `IDD_ADD_SELF_TO_GROUP` | Role assignee can place itself into eligible groups in-domain. | User can add themselves to a group within a given identity domain | High/Critical depending on target groups. | `OCIIDDAppRole -> OCIGroup` | `identity_domain_graph_builder` |
 | `IDD_CREATE_USER` | IDD app role grants create-user capability in scoped location. | Role assignee can create users in the domain-scoped target location. | High: account-creation foothold inside identity domain scope. | `OCIIDDAppRole -> OCIResourceGroup(<domain>/new_user@<loc>)` | `identity_domain_graph_builder` |
 | `IDD_IDENTITY_ADMIN_USER` | Identity Domain Administrator can administer users in-domain. | Account takeover primitives against users in same domain. | Critical: direct privileged account takeover path across the domain. | `OCIIDDAppRole -> OCIUser` | `identity_domain_graph_builder` |
@@ -49,6 +51,45 @@ Table-only reference for OpenGraph node and edge definitions.
 | `USER_SMTP_CRED` | Identity-domain SMTP credential belongs to a user. | User has SMTP credential usable for mail workflows or abuse. | Medium: credential exposure and abuse surface mapping. | `OCIIdentityDomainUserSmtpCredential -> OCIUser` | `identity_domain_graph_builder` |
 
 
+### Cross-tenancy `HAS_ENDORSE` + `CROSS_TENANT_ADMITS` (both halves required)
+
+These two edges model OCI's two-sided cross-tenancy grant. Access is granted **only when both** an
+`Endorse` (in the source tenancy) **and** a matching `Admit` (in the destination tenancy) exist —
+neither half grants anything on its own. OpenGraph emits each edge from its own tenancy's policies,
+and they meet at a shared `OCIExternalTenancy` node (keyed by the **source** tenancy's OCID), so the
+attack path only completes when **both** tenancies' policies are enumerated into the same workspace.
+
+**Source tenancy A** endorses group `NETADMINS` to reach into tenancy B:
+
+```
+Endorse group NETADMINS to manage virtual-network-family in tenancy TENANCY_B_OCID
+```
+
+→ emits `OCIGroup(NETADMINS)` `--HAS_ENDORSE-->` `OCIExternalTenancy(tenancy A)`
+
+**Destination tenancy B** admits that group coming from tenancy A:
+
+```
+Admit group NETADMINS of tenancy TENANCY_A_OCID to manage virtual-network-family in tenancy
+```
+
+→ emits `OCIExternalTenancy(tenancy A)` `--CROSS_TENANT_ADMITS-->` `OCIPolicyStatement` (then linked to resources like any `Allow`)
+
+**Resulting path** (present only when both halves are enumerated):
+
+```
+OCIGroup(NETADMINS)
+  --HAS_ENDORSE-->         OCIExternalTenancy(tenancy A)
+  --CROSS_TENANT_ADMITS--> OCIPolicyStatement (admit, tenancy B)
+  --OCI_MANAGE-->          OCIResourceGroup(virtual-network-family@tenancy B)
+```
+
+If only one side is present the chain dangles and the pathfinder will not connect it: an `Endorse`
+with no matching `Admit` (or vice-versa) is a configuration dead-end, not an access path. Replace
+`TENANCY_A_OCID` / `TENANCY_B_OCID` / `NETADMINS` with your own values; to see both halves you must
+enumerate (or `--from-inventory` import) policies from **both** tenancies into one workspace.
+
+
 ## Node Tables
 
 #### Node Types (Structural/Synthetic)
@@ -63,6 +104,7 @@ Table-only reference for OpenGraph node and edge definitions.
 | `OCIAnyGroup` | Synthetic wildcard principal scope node (`any-group@<loc>`). | `iam_policy_graph_builder/resource_scope_graph_builder` |
 | `OCIService` | Service principal node type used in IAM statement subjects. | `iam_policy_graph_builder` |
 | `OCIPrincipal` | Generic principal fallback when precise subject type cannot be inferred. | `iam_policy_graph_builder` |
+| `OCIExternalTenancy` | Synthetic node for another tenancy named in a cross-tenancy `Endorse`/`Admit` pair; the join point between `HAS_ENDORSE` (from a group) and `CROSS_TENANT_ADMITS` (to an admit statement). Keyed by the source tenancy's OCID, so the endorse and admit halves meet at the same node. | `iam_policy_base_relation_graph_builder` |
 | `OCINewComputeInstance` | Synthetic principal-scoped candidate compute instance node for derived create-instance path analysis (`new-compute-instance-<short>@<loc>`). | `iam_derived_graph_builder` |
 | `OCINewPolicy` | Synthetic candidate new-policy node for derived policy-creation path analysis (`NEW_POLICY@<loc>`). Source of `OCI_POLICY_CAN_GRANT_ALL_RESOURCES`. | `iam_derived_graph_builder` |
 | `OCINewInstanceAgentCommand` | Synthetic candidate new-command node for derived run-command path analysis (`NEW_AGENT_COMMAND@<loc>`). Source of `OCI_RUN_COMMAND`. | `iam_derived_graph_builder` |
